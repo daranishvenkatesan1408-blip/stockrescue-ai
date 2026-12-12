@@ -490,3 +490,8 @@ All completed functionality must be tested and documented.
 
 StockRescue AI
 Rescue stock. Grow smarter.
+## Current Project Context - Module 1 Deployment
+
+Updated: 12 December 2026.
+
+Foundation deployed and production tests confirmed by developer. Next module: Authentication and Retailer Onboarding. Preserve approved UI, real backend integration, one chat per module and complete updated coding files. Documentation append exception applies only to Module 1. Database password rotation and final security testing remain pending. Hackathon deadline: 13 December 2026, 6 PM IST.

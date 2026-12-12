@@ -524,3 +524,10 @@ and support more sustainable local businesses.
   <strong>StockRescue AI</strong><br>
   Rescue stock. Grow smarter.
 </p>
+## Module 1 - Live Deployment Update
+
+- Frontend: https://stockrescue-ai.vercel.app/
+- Backend: https://stockrescue-ai-backend.onrender.com/
+- System Status: https://stockrescue-ai.vercel.app/status
+- API Docs: https://stockrescue-ai-backend.onrender.com/docs
+- Foundation deployed and production tests confirmed on 12 December 2026.

@@ -707,3 +707,15 @@ independently determined by the frontend.
 
 StockRescue AI
 Rescue stock. Grow smarter.
+## Module 1 - Deployed Architecture
+
+- Frontend: Vercel Hobby, Next.js.
+- Backend: Render Free, FastAPI, Python 3.11.9.
+- Database: Supabase PostgreSQL, Sydney.
+- Deployment branch: main.
+- Backend health endpoint: /health.
+- Database health endpoint: /health/db.
+- API timeout: 90 seconds.
+- Alembic baseline: 1ae221edc41c.
+- Production CORS origin: https://stockrescue-ai.vercel.app.
+- Local development origins retained.

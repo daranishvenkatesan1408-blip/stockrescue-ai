@@ -2,6 +2,8 @@ const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? ""
 ).replace(/\/+$/, "");
 
+const API_TIMEOUT_MS = 90_000;
+
 export class ApiError extends Error {
   public readonly status: number;
 
@@ -53,13 +55,14 @@ export async function apiRequest<T>(
     ...options,
     headers,
     cache: "no-store",
-    signal: options.signal ?? AbortSignal.timeout(30000),
+    signal:
+      options.signal ??
+      AbortSignal.timeout(API_TIMEOUT_MS),
   });
 
-  const body = (await response.json().catch(() => null)) as
-    | ApiResponse<T>
-    | ApiErrorResponse
-    | null;
+  const body = (await response.json().catch(
+    () => null
+  )) as ApiResponse<T> | ApiErrorResponse | null;
 
   if (!response.ok || !body || body.success !== true) {
     const message =

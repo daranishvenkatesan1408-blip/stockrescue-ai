@@ -7,7 +7,7 @@
 - Updated: 12 December 2026.
 - Scope: historical Module 1 foundation tests plus Module 2 local tests.
 - Current assessment: local Module 2 functionality verified; latest complete
-  backend regression 39/40, isolated retry passed. Production Module 2 pending.
+  backend regression 39/40, isolated retry passed. Production deployment and nine live functional checks confirmed by developer.
 
 The following Sections 2–8 preserve the original Module 1 test evidence from
 11–12 December 2026. They are historical, not the current Module 2 status.
@@ -373,7 +373,7 @@ authentication/database. UUIDs, tokens and passwords are deliberately omitted.
 - Local JWT validation cannot immediately detect revoked sessions before token
   expiration. Do not describe the application as fully security-audited.
 - Production Module 2 authentication, email delivery, retailer access and logout
-  must be verified after deployment.
+  passed the developer-confirmed live checklist (9/9). This is functional evidence, not a security audit.
 
 ## 12. Module 2 — Frontend and End-to-End Testing
 
@@ -397,7 +397,7 @@ Production build: Next.js 16.5.1 (Turbopack), compiled 5.5 s, TypeScript 5.9 s.
 Public routes /, /about, /status, /login, /signup and
 /auth/verification-error are static. /auth/callback, /dashboard and /onboarding
 are dynamic. Proxy compiled. No independent comprehensive accessibility audit,
-session-revocation test or production Module 2 browser test has been completed.
+or session-revocation test has been completed; nine production browser checks were developer-confirmed.
 
 ## 13. Resolved Defects and Known Warnings
 
@@ -420,23 +420,32 @@ session-revocation test or production Module 2 browser test has been completed.
 
 Module 1 production tests confirmed by developer on 12 December 2026:
 homepage, About, Status, backend health, database health and Swagger. Production
-CORS configured. Module 2 updated app has not yet been pushed/redeployed.
+CORS configured. Module 2 Git push and Render/Vercel redeployment were subsequently confirmed by the developer.
 
-Current foundation URLs:
+Current application URLs:
 - https://stockrescue-ai.vercel.app/
 - https://stockrescue-ai-backend.onrender.com/
 
-Module 2 production verification checklist (all pending):
-- [ ] Stage/inspect files for credentials, commit and push main.
-- [ ] Confirm Render and Vercel deployment success for Module 2 commit.
-- [ ] Confirm correct production API URL, Supabase config, allowed origins and callback.
-- [ ] Verify health, DB health, docs and public pages.
-- [ ] Test guest protected routes and correct login/signup navigation.
-- [ ] Test existing synthetic retailer login, dashboard, refresh and logout.
-- [ ] Test new synthetic account/email verification and onboarding when delivery permits.
-- [ ] Confirm own retailer profile, protection, no duplicate onboarding.
-- [ ] Record errors, latency and release limitations accurately.
-- [ ] Resolve deferred password exposure before using real data; review final security.
+Module 2 production functional verification, 12 December 2026
+(developer-confirmed in response to the nine-check checklist):
+
+| Check | Result |
+|---|---|
+| Home and About pages load | Confirmed passed |
+| System Status shows backend online and database connected | Confirmed passed |
+| Incognito dashboard access redirects to login | Confirmed passed |
+| Existing test retailer login | Confirmed passed |
+| Actual retailer information on dashboard | Confirmed passed |
+| Refresh preserves session | Confirmed passed |
+| New account registration and email verification | Confirmed passed |
+| New retailer onboarding saves business details | Confirmed passed |
+| Sign out and protected-route blocking | Confirmed passed |
+
+Total: 9/9 developer-confirmed. Deployment success and prior Git push confirmed;
+exact commit hash and deployment logs were not provided. This is not independent
+verification of every API or deployment setting. The final documentation-only
+commit remains to be applied. Database password rotation and reliability and
+security limitations remain open. Use synthetic data only.
 
 ## 15. Future Module Testing Requirements
 
@@ -496,8 +505,9 @@ Module 2 production verification checklist (all pending):
 
 ## 16. Assessment and Next Action
 
-Module 2 local functional verification is sufficient to proceed with
-documentation and deployment, subject to open security and reliability issues.
-No claim of fully secured production readiness is made. Complete actual Git
-push and production verification before approving Module 2. Do not start Module 3
-in this chat.
+Module 2 is functionally complete based on local testing and developer-confirmed
+production deployment and nine live functional checks. Earlier full test suite
+passed 40/40; latest full suite passed 39/40 and its isolated failure passed on
+retry. Root cause remains open. No claim of fully secured production readiness
+is made. Apply and push the final documentation-only closure update, and start
+Module 3 in a separate new chat.

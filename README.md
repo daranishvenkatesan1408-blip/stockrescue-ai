@@ -73,13 +73,13 @@ informed decisions earlier.
 | Restocking Intelligence | Recommend appropriate reorder quantities | Planned |
 | Surplus Marketplace | Connect retailers with surplus stock opportunities | Planned |
 | Business Analytics | Understand actual business performance | Planned |
-| Authentication | Real Supabase registration, login, email confirmation, logout and protected sessions | Implemented locally |
-| Retailer Onboarding | Database-backed store profile creation, retrieval and update API | Verified locally |
-| Retailer Dashboard | Authenticated workspace displaying real retailer details | Verified locally |
+| Authentication | Real Supabase registration, login, email confirmation, logout and protected sessions | Implemented; live functionality confirmed |
+| Retailer Onboarding | Database-backed store profile creation, retrieval and update API | Verified locally and live (developer confirmed) |
+| Retailer Dashboard | Authenticated workspace displaying real retailer details | Verified locally and live (developer confirmed) |
 | Public Website | Responsive Home and About pages | Implemented |
 | System Status | Actual backend and database connectivity | Verified |
 
-Inventory, sales, intelligence, marketplace and analytics remain planned. Module 2 production deployment is pending.
+Inventory, sales, intelligence, marketplace and analytics remain planned. Module 2 is deployed and its live functional checks were confirmed by the developer.
 
 ## How It Works
 
@@ -159,10 +159,10 @@ with independently hosted frontend, backend, and database.
 
 | Component | Provider | Status |
 |---|---|---|
-| Frontend | Vercel | Foundation deployed; Module 2 redeployment pending |
-| Backend | Render | Foundation deployed; Module 2 redeployment pending |
+| Frontend | Vercel | Module 2 deployed (developer confirmed) |
+| Backend | Render | Module 2 deployed (developer confirmed) |
 | Database | Supabase | Connected |
-| Version Control | GitHub | Foundation pushed; Module 2 commit/push pending |
+| Version Control | GitHub | Module 2 pushed (developer confirmed) |
 
 ## User Interface
 
@@ -464,7 +464,7 @@ Database availability is checked through the backend.
 - Local JWT validation cannot immediately detect revoked sessions before token
   expiration. Do not describe the application as fully security-audited.
 - Production Module 2 authentication, email delivery, retailer access and logout
-  must be verified after deployment.
+  passed the developer-confirmed live checklist (9/9). This is functional evidence, not a security audit.
 
 ## Development Roadmap
 
@@ -472,7 +472,7 @@ Database availability is checked through the backend.
 |---|---|---|
 | 0 | Project Planning | Completed |
 | 1 | Project Foundation | Deployed and approved with documented security exception |
-| 2 | Authentication & Retailer Onboarding | Local functionality verified; documentation, push and production verification pending |
+| 2 | Authentication & Retailer Onboarding | Functionally complete; deployed and production checks confirmed by developer; security exception open |
 | 3 | Inventory Management | Next; essential |
 | 4 | Sales Management | Essential |
 | 5 | AI Intelligence Engine | Essential lean implementation |
@@ -498,13 +498,17 @@ broken features.
 
 ## Current Development Status
 
-As of 12 December 2026, Module 1 is deployed and approved. Module 2 is locally
-functional with verified authentication, onboarding, protected retailer workspace
-and real retailer APIs. The production build passed; the latest full backend
-regression had one intermittent database failure and its targeted retry passed.
-Module 2 documentation, Git commit/push and production verification remain pending.
-The existing public URLs below currently refer to the Module 1 deployment until
-the updated version is deployed and checked.
+As of 12 December 2026, Modules 0–2 are functionally complete. Module 2
+authentication, retailer onboarding, protected dashboard and retailer APIs work
+locally and on the deployed application, based on developer confirmation of
+all nine live checks. The production build passed. The latest complete backend
+regression had one intermittent database failure; its targeted retry passed.
+Module 2 application code and documentation were pushed; final documentation
+closure records these production results. The exact latest commit hash and
+deployment logs were not independently supplied. Security exception remains open:
+use synthetic data only until the exposed database password is rotated.
+
+Next: Module 3 Inventory Management (in a new conversation).
 
 ## Live Demo
 
@@ -514,7 +518,7 @@ the updated version is deployed and checked.
 - API Docs: https://stockrescue-ai-backend.onrender.com/docs
 
 Module 1 deployment was confirmed by the developer on 12 December 2026.
-Module 2 live verification and the final demo video remain pending.
+Module 2 production deployment and nine functional checks were subsequently confirmed by the developer on 12 December 2026. Final demo video remains pending.
 
 ## Hackathon
 

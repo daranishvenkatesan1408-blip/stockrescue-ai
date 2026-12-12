@@ -17,9 +17,9 @@ http://127.0.0.1:8000
 Frontend Base URL:
 http://localhost:3000
 
-Production foundation base URL: https://stockrescue-ai-backend.onrender.com
+Production base URL: https://stockrescue-ai-backend.onrender.com
 Production frontend: https://stockrescue-ai.vercel.app
-Module 2 endpoints are locally verified; production redeployment is pending.
+Module 2 endpoints are locally verified; production deployment and end-to-end retailer flow confirmed by developer.
 
 ## 2. API Documentation
 
@@ -677,7 +677,6 @@ Implemented typed retailer API functions in frontend/src/lib/retailer.ts: getRet
 Foundation endpoints and CORS are verified. Module 2 retailer endpoints and
 JWT validation have passed manual local real-token testing and automated
 tests. Earlier full suite: 40/40; latest full suite: 39/40 with one HTTP 503
-during test setup; targeted retry: 1/1 passed. Production Module 2 verification
-is pending. Database password rotation remains a security exception.
+during test setup; targeted retry: 1/1 passed. Production Module 2 deployment and nine live functional checks are developer-confirmed. Database password rotation remains a security exception.
 No inventory, sales, intelligence, marketplace or analytics endpoint is
 implemented at this stage.

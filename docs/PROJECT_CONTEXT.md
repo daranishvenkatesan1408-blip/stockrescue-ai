@@ -8,7 +8,7 @@
 - Theme: Local Business & Commerce
 - Target Users: Small and medium local retailers
 - Project Type: AI-assisted retail inventory management platform
-- Development Status: Module 2 — Local authentication and retailer onboarding verified; documentation and deployment pending
+- Development Status: Module 2 — Functionally complete and deployed; security exception open
 
 ## 2. Problem Statement
 
@@ -175,7 +175,7 @@ Intelligence dependencies will be installed during Module 5.
 - Version Control: Git and GitHub
 - Development Environment: Visual Studio Code
 
-Module 1 deployment on these providers is verified by developer confirmation. Module 2 redeployment and production authentication verification are pending.
+Module 1 deployment on these providers is verified by developer confirmation. Module 2 deployment and live authentication verification are developer-confirmed.
 
 ## 7. System Architecture
 
@@ -309,7 +309,7 @@ requiring external explanations.
 |---|---|---|
 | 0 | Project Planning | Completed |
 | 1 | Project Foundation | Deployed and approved with documented security exception |
-| 2 | Authentication & Retailer Onboarding | Local functionality verified; documentation, push and production verification pending |
+| 2 | Authentication & Retailer Onboarding | Functionally complete; deployed and production checks confirmed by developer; security exception open |
 | 3 | Inventory Management | Next; essential |
 | 4 | Sales Management | Essential |
 | 5 | AI Intelligence Engine | Essential lean implementation |
@@ -439,7 +439,7 @@ Outside the initial MVP scope:
 
 ## 15. Current Implementation Status
 
-Updated 12 December 2026 (before Module 2 Git push and redeployment).
+Updated 12 December 2026 (after developer-confirmed Module 2 deployment and testing).
 
 - Module 0 planning completed. Module 1 foundation deployed and approved.
 - Foundation commits: e56a462 (initialize), 602941b (API timeout), e37e8f0 (final documentation); main/origin/main matched e37e8f0 at Module 2 entry.
@@ -450,7 +450,7 @@ Updated 12 December 2026 (before Module 2 Git push and redeployment).
 - Module 2: Supabase Email Auth, ES256 JWKS verification, centralized API errors,
   validated own-profile create/read/update, retailer table RLS and restricted API
   roles, real onboarding, login/signup, callback, browser/server clients, proxy,
-  server-side checks, dynamic protected pages and logout implemented locally.
+  server-side checks, dynamic protected pages and logout implemented and deployed (developer confirmed).
 - The dashboard shows actual retailer profile data, not inventory or finance stats.
 - Auth routes: /login, /signup, /auth/callback, /auth/verification-error,
   /onboarding and /dashboard. Public Home, About and Status remain available.
@@ -485,15 +485,13 @@ Updated 12 December 2026 (before Module 2 Git push and redeployment).
 - Local JWT validation cannot immediately detect revoked sessions before token
   expiration. Do not describe the application as fully security-audited.
 - Production Module 2 authentication, email delivery, retailer access and logout
-  must be verified after deployment.
+  passed the developer-confirmed live checklist (9/9). This is functional evidence, not a security audit.
 
 - Starlette TestClient deprecation warning remains; keep dependencies stable during MVP.
 - Swagger error responses are not fully documented; backend error recovery UI,
   comprehensive accessibility testing and final security review remain pending.
 - Production free-tier cold starts and intermittent database latency remain risks.
-- Module 2 is not yet formally complete. Finish Step 14 docs and Git push, Step 15
-  redeploy and verify, then obtain explicit approval and prepare a Module 3 handoff
-  for a new chat.
+- Module 2 Git push, Render/Vercel deployment and all nine production functional checks were confirmed by the developer. Exact latest commit hash and deployment logs were not supplied. Functionally complete with open security exception. Final documentation closure commit is to be applied before Module 3 starts in a new chat.
 
 ## 16. Project Success Criteria
 

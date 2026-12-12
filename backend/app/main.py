@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
+from app.api.v1.inventory import router as inventory_router
 from app.api.v1.retailers import router as retailer_router
 from app.core.config import settings
 from app.core.exceptions import (
@@ -23,9 +24,9 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title=f"{settings.APP_NAME} API",
     description=(
-        "Intelligent inventory management, expiry risk prediction, "
-        "demand forecasting, smart discounts, surplus stock matching, "
-        "and retail analytics for local businesses."
+        "StockRescue AI helps local retailers manage "
+        "inventory, track expiry dates and stock movements, "
+        "and reduce inventory waste."
     ),
     version=settings.APP_VERSION,
     docs_url="/docs",
@@ -66,6 +67,11 @@ app.add_middleware(
 
 app.include_router(
     retailer_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    inventory_router,
     prefix=settings.API_V1_PREFIX,
 )
 
@@ -127,7 +133,9 @@ def database_health_check():
                 "success": False,
                 "error": {
                     "code": "DATABASE_UNAVAILABLE",
-                    "message": "Database is temporarily unavailable",
+                    "message": (
+                        "Database is temporarily unavailable"
+                    ),
                 },
             },
         )

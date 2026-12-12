@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Supabase-Cloud-3ECF8E" alt="Supabase">
   <img src="https://img.shields.io/badge/TypeScript-Language-3178C6" alt="TypeScript">
   <img src="https://img.shields.io/badge/Python-3.11-3776AB" alt="Python">
-  <img src="https://img.shields.io/badge/Backend-40_Tests-blue" alt="Backend test suite">
+  <img src="https://img.shields.io/badge/Inventory_Tests-4%2F4-blue" alt="Focused inventory tests">
   <img src="https://img.shields.io/badge/Status-In_Development-orange" alt="Status">
 </p>
 
@@ -29,10 +29,10 @@ StockRescue AI is an intelligent retail management platform
 designed to help local businesses reduce inventory waste,
 manage stock efficiently, and make informed business decisions.
 
-The planned full platform combines inventory management, sales tracking,
-expiry risk analysis, demand forecasting, smart discounts,
-restocking recommendations, surplus stock matching, and
-business analytics.
+The lean MVP combines implemented product/batch inventory and expiry tracking
+with planned basic sales, explainable smart recommendations and a real-data
+dashboard. Advanced forecasting and restocking are optional; the surplus
+marketplace and advanced analytics are outside the hackathon scope.
 
 StockRescue AI is being developed for Rack It Up 2026
 under the Local Business & Commerce theme.
@@ -65,34 +65,26 @@ informed decisions earlier.
 
 | Feature | Description | Status |
 |---|---|---|
-| Inventory Management | Product and batch-level stock tracking | Planned |
-| Sales Tracking | Sales recording and automatic stock updates | Planned |
-| Expiry Risk Prediction | Identify inventory at risk of expiry | Planned |
-| Demand Forecasting | Predict upcoming product demand | Planned |
-| Smart Discounts | Recommend expiry-aware discounts | Planned |
-| Restocking Intelligence | Recommend appropriate reorder quantities | Planned |
-| Surplus Marketplace | Connect retailers with surplus stock opportunities | Planned |
-| Business Analytics | Understand actual business performance | Planned |
-| Authentication | Real Supabase registration, login, email confirmation, logout and protected sessions | Implemented; live functionality confirmed |
-| Retailer Onboarding | Database-backed store profile creation, retrieval and update API | Verified locally and live (developer confirmed) |
-| Retailer Dashboard | Authenticated workspace displaying real retailer details | Verified locally and live (developer confirmed) |
-| Public Website | Responsive Home and About pages | Implemented |
-| System Status | Actual backend and database connectivity | Verified |
+| Inventory management | Product creation, editing, search, archival and batch tracking | Locally implemented and verified |
+| Expiry tracking | Batch expiry countdown, expired/near-expiry/safe stock, low-stock alerts | Locally implemented and verified |
+| Stock movements | Atomic receipts and adjustments, non-negative stock, history | Locally implemented and verified |
+| Authentication | Real Supabase registration, login, email confirmation, logout and protected sessions | Implemented and deployed (developer confirmed) |
+| Retailer onboarding | Database-backed own-profile creation/read/update APIs | Implemented and deployed (developer confirmed) |
+| Retailer dashboard | Own profile and inventory navigation | Implemented locally; profile deployed in Module 2 |
+| Public website and status | Responsive Home/About and actual backend/database connectivity | Implemented and deployed |
+| Basic sales, smart recommendations, dashboard KPIs | Sales-linked inventory and explainable actionable insights | Planned for Module 4 |
+| Advanced forecasting/restocking | Optional, only if time allows | Not implemented |
 
-Inventory, sales, intelligence, marketplace and analytics remain planned. Module 2 is deployed and its live functional checks were confirmed by the developer.
+Inventory is locally verified; Module 3 production deployment is pending.
+Expiry badges use deterministic date rules, not a trained AI model.
 
 ## How It Works
 
-The current and planned retailer workflow is (steps 1–2 are implemented locally; steps 3–8 are planned):
-
-1. Create a retailer account.
-2. Complete business profile setup.
-3. Add products and inventory batches.
-4. Record daily sales.
-5. Receive AI-assisted inventory insights.
-6. Apply suitable discounts or restocking decisions.
-7. Discover surplus stock opportunities.
-8. Monitor business performance.
+1. Register and complete your own retailer profile.
+2. Add products and receive batches with quantities and optional expiry dates.
+3. Monitor stock and expiry indicators, record adjustments and view history.
+4. Record sales and view smart recommendations (planned Module 4).
+5. Review real-data dashboard KPIs (planned Module 4).
 
 ## System Architecture
 
@@ -101,8 +93,8 @@ flowchart TD
     U[Retailer] --> F[Next.js Frontend]
     F --> B[FastAPI Backend]
     F --> A[Supabase Auth]
-    B --> S[Retailer Service and planned business services]
-    S --> I[AI Intelligence - Planned]
+    B --> S[Retailer and Inventory Services]
+    S -.-> I[Smart Recommendations - Planned]
     B --> O[SQLAlchemy ORM]
     S --> O
     O --> D[Supabase PostgreSQL]
@@ -149,11 +141,8 @@ with independently hosted frontend, backend, and database.
 
 ### AI and Intelligence — Planned
 
-- Pandas
-- NumPy
-- Scikit-learn
-- Statistical demand forecasting
-- Explainable recommendation algorithms
+- Explainable rule-based recommendations (planned Module 4).
+- Statistical forecasting or advanced methods only if time permits; no model is implemented yet.
 
 ### Deployment
 
@@ -294,8 +283,9 @@ python -m alembic upgrade head
 python -m alembic current
 ```
 
-The foundation revision is `1ae221edc41c`. The current head is
-`c78f0ffcc79b`, creating the retailers table and access restrictions.
+The foundation revision is `1ae221edc41c`. Retailer migration: `c78f0ffcc79b`.
+Current head: `e1be387f738d`, creating products, inventory_batches and stock_movements
+with constraints, indexes, RLS and revoked direct API-role access.
 Review migrations before applying them to an existing database.
 
 ### 6. Start the Backend
@@ -361,6 +351,7 @@ http://localhost:3000
 | /auth/verification-error | Verification failure and navigation |
 | /onboarding | Protected retailer setup |
 | /dashboard | Protected retailer workspace |
+| /dashboard/inventory | Protected inventory management |
 
 Authenticated users with no retailer profile are redirected to onboarding;
 existing retailers go to the dashboard. Guests are redirected to login.
@@ -382,8 +373,21 @@ existing retailers go to the dashboard. Guests are redirected to login.
 | GET | /api/v1/retailers/me | Read own profile |
 | PATCH | /api/v1/retailers/me | Update own profile |
 
-All retailer endpoints require a verified Supabase Bearer access token.
-Other business endpoints are planned.
+| Method | Endpoint | Success / purpose |
+|---|---|---|
+| GET | /api/v1/products | 200, list owned products; optional search and include_archived |
+| POST | /api/v1/products | 201, create product |
+| GET | /api/v1/products/{id} | 200, product and stock summary |
+| PATCH | /api/v1/products/{id} | 200, update active product |
+| DELETE | /api/v1/products/{id} | 200, archive zero-stock product |
+| GET | /api/v1/products/{id}/batches | 200, list owned batches |
+| POST | /api/v1/products/{id}/batches | 201, receive batch |
+| PATCH | /api/v1/batches/{id} | 200, edit batch metadata |
+| POST | /api/v1/batches/{id}/adjustments | 200, adjust stock and record movement |
+| GET | /api/v1/batches/{id}/movements | 200, movement history |
+
+All retailer and inventory endpoints require a verified Supabase Bearer access token.
+Sales and recommendation endpoints are not implemented yet.
 
 ## Testing
 
@@ -403,11 +407,32 @@ A valid PostgreSQL connection and the current migrations are required for the re
 - Failure: `test_null_update_rejected` received HTTP 503 during profile creation,
   before the null-validation assertion; underlying database cause not confirmed.
 - Targeted retry of the failed test: 1 passed, 1 warning in 10.44 seconds.
-- Latest frontend: TypeScript, ESLint and production build passed; 12/12 static
-  pages generated. Dashboard/onboarding/callback are dynamic routes.
+- Module 2 frontend build passed (historical); latest Module 3 results below.
 - Manual retailer API checks: 10/10 passed, including real Supabase JWTs and two
   separate synthetic retailer profiles.
 - Automated retailer test-record cleanup: zero leftover records, developer confirmed.
+
+- Database: upgraded from c78f0ffcc79b to e1be387f738d (head); Alembic
+  check reported no new upgrade operations. All three new tables verified with
+  RLS enabled, no tested privileges for anon/authenticated/service_role, and
+  backend SELECT/INSERT/UPDATE privileges.
+- Python compilation succeeded. Focused inventory integration suite: 4 passed,
+  1 existing Starlette TestClient deprecation warning, 73.52 seconds.
+- TypeScript, ESLint and Next.js 16.5.1 production build passed. 13/13 static
+  pages generated by the build worker; /dashboard/inventory is dynamic.
+- Local UI evidence: real product creation, batch receipt, 3-day expiry
+  countdown, low-stock indicator, product price edit (₹35), batch cost edit
+  (₹22), -4 stock adjustment with receipt/adjustment history, and disappearance
+  from the Active products filter after archival. Explicit archived-filter
+  readback and production smoke checks remain to be recorded.
+- No fresh full backend regression was run in Module 3; historical Module 2
+  latest full suite remains 39/40 with its failed test passing on retry.
+
+Run the focused inventory tests from backend:
+
+```powershell
+python -m pytest tests/test_inventory.py -v --tb=short
+```
 
 ### Frontend Checks
 
@@ -449,8 +474,7 @@ Database availability is checked through the backend.
 - Private environment files are excluded from Git; review staged files before pushing.
 - Supabase publishable frontend key only; never expose private credentials.
 - Backend JWT verification, ownership checks and validation protect retailer APIs.
-- CORS is not a substitute for authorization. Future stock operations must be atomic,
-  reject expired stock and prevent overselling.
+- CORS is not a substitute for authorization. Inventory stock operations are atomic; future sales must reject expired stock and prevent overselling.
 
 - An earlier database password exposure remains unresolved: password rotation
   was explicitly deferred. Use synthetic test data only until the password is
@@ -458,7 +482,7 @@ Database availability is checked through the backend.
 - The privileged backend PostgreSQL account can bypass RLS; every business
   operation must scope authorization to the verified retailer and enforce ownership.
 - Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
-  retailers table; RLS is enabled. The same four privileges were verified as
+  retailers and inventory tables; RLS is enabled. The same four privileges were verified as
   denied for the alembic_version table for anon, authenticated and service_role;
   migration metadata RLS is not enabled.
 - Local JWT validation cannot immediately detect revoked sessions before token
@@ -472,21 +496,18 @@ Database availability is checked through the backend.
 |---|---|---|
 | 0 | Project Planning | Completed |
 | 1 | Project Foundation | Deployed and approved with documented security exception |
-| 2 | Authentication & Retailer Onboarding | Functionally complete; deployed and production checks confirmed by developer; security exception open |
-| 3 | Inventory Management | Next; essential |
-| 4 | Sales Management | Essential |
-| 5 | AI Intelligence Engine | Essential lean implementation |
-| 6 | Surplus Marketplace | Optional / scope-dependent |
-| 7 | Dashboard & Analytics | Essential basic integration; advanced analytics optional |
-| 8 | Testing, Security & Deployment | Essential |
-| 9 | Documentation & Final Submission | Essential |
+| 2 | Authentication & Retailer Onboarding | Deployed; 9/9 live checks developer-confirmed |
+| 3 | Inventory Management & Expiry Tracking | Local implementation and focused tests verified; deployment verification pending |
+| 4 | Basic Sales, Smart Recommendations & Dashboard | Next; core MVP |
+| 5 | Final Testing, Deployment, PPT, Demo Video & Submission | Essential |
 
-The original approximately 29.5-hour estimate is historical, not a fixed schedule.
-Use the approved flexible priority-based Lean MVP approach: complete the next
-valuable working feature, test it, and preserve submission time for deployment,
-documentation, demo video, presentation, breaks and sleep. Do not enforce rigid
-hour-by-hour deadlines. Defer optional functions rather than deliver dummy or
-broken features.
+This approved six-module Lean MVP supersedes the former ten-module plan.
+Surplus marketplace and advanced analytics are removed. Advanced forecasting
+and restocking are optional only after core functionality and submission needs
+are secured. Use 3–5 major steps per development module, related files together,
+focused tests, and flexible priority-based work. Allow time for breaks, sleep,
+deployment, presentation and demo; deadline December 13, 2026, 6 PM IST.
+No dummy features or unrealistic completion guarantees.
 
 ## Project Documentation
 
@@ -498,17 +519,15 @@ broken features.
 
 ## Current Development Status
 
-As of 12 December 2026, Modules 0–2 are functionally complete. Module 2
-authentication, retailer onboarding, protected dashboard and retailer APIs work
-locally and on the deployed application, based on developer confirmation of
-all nine live checks. The production build passed. The latest complete backend
-regression had one intermittent database failure; its targeted retry passed.
-Module 2 application code and documentation were pushed; final documentation
-closure records these production results. The exact latest commit hash and
-deployment logs were not independently supplied. Security exception remains open:
-use synthetic data only until the exposed database password is rotated.
+As of December 12, 2026, Modules 0–2 are complete and deployed.
+Module 3 local inventory implementation, migration, focused backend tests and
+frontend production build are verified; production deployment and smoke tests
+are pending. At Module 3 entry main and origin/main matched e40e870; the previous
+feature commit was 3db2a3a. Latest schema head is e1be387f738d.
 
-Next: Module 3 Inventory Management (in a new conversation).
+Next: finish Module 3 deployment and recorded acceptance, then start Module 4
+in a separate conversation. Do not use real retailer data until the documented
+database-password rotation exception is resolved.
 
 ## Live Demo
 
@@ -518,7 +537,7 @@ Next: Module 3 Inventory Management (in a new conversation).
 - API Docs: https://stockrescue-ai-backend.onrender.com/docs
 
 Module 1 deployment was confirmed by the developer on 12 December 2026.
-Module 2 production deployment and nine functional checks were subsequently confirmed by the developer on 12 December 2026. Final demo video remains pending.
+Module 2 production deployment and nine functional checks were subsequently confirmed by the developer on 12 December 2026. Module 3 production checks, final demo video and slide deck remain pending.
 
 ## Hackathon
 

@@ -4,13 +4,12 @@
 
 - Project: StockRescue AI — Rack It Up 2026.
 - Application version: 0.1.0.
-- Updated: 12 December 2026.
-- Scope: historical Module 1 foundation tests plus Module 2 local tests.
-- Current assessment: local Module 2 functionality verified; latest complete
-  backend regression 39/40, isolated retry passed. Production deployment and nine live functional checks confirmed by developer.
+- Updated: December 12, 2026.
+- Scope: historical Modules 1–2 plus focused Module 3 inventory and frontend tests.
+- Current assessment: Module 3 local checks passed; production verification pending.
+  Latest complete backend regression remains 39/40, isolated retry passed.
 
-The following Sections 2–8 preserve the original Module 1 test evidence from
-11–12 December 2026. They are historical, not the current Module 2 status.
+Sections 2–14 preserve historical foundation and Module 2 evidence.
 
 ## 2. Testing Objectives
 
@@ -443,71 +442,87 @@ Module 2 production functional verification, 12 December 2026
 
 Total: 9/9 developer-confirmed. Deployment success and prior Git push confirmed;
 exact commit hash and deployment logs were not provided. This is not independent
-verification of every API or deployment setting. The final documentation-only
-commit remains to be applied. Database password rotation and reliability and
+verification of every API or deployment setting. Final Module 2 documentation commit e40e870 confirmed at Module 3 entry. Database password rotation and reliability and
 security limitations remain open. Use synthetic data only.
 
-## 15. Future Module Testing Requirements
+## 15. Module 3 — Database and Backend Verification
 
-### Module 3 — Inventory
+Migration upgrade c78f0ffcc79b → e1be387f738d confirmed; alembic current
+returned e1be387f738d (head). Alembic check returned no new upgrade operations.
+All four models registered. For products, inventory_batches and stock_movements:
+RLS enabled; anon, authenticated and service_role had no tested table
+privileges; current backend user had SELECT, INSERT and UPDATE privileges.
+This checks configured privileges, not a comprehensive security audit.
 
-- Product creation and editing.
-- Duplicate SKU prevention.
-- Inventory batch management.
-- Stock adjustment validation.
-- Negative quantity prevention.
-- Retailer ownership enforcement.
+Command (backend, activated virtual environment):
 
-### Module 4 — Sales
+```powershell
+python -m compileall -q app tests/test_inventory.py
+python -m pytest tests/test_inventory.py -v --tb=short
+```
 
-- Successful sales recording.
-- FEFO batch allocation.
-- Expired inventory rejection.
-- Overselling prevention.
-- Atomic transaction rollback.
-- Concurrent stock update protection.
+| Test | Result |
+|---|---|
+| test_inventory_requires_authentication | Passed |
+| test_product_management | Passed |
+| test_expiry_and_stock_management | Passed |
+| test_batch_validation | Passed |
 
-### Module 5 — Intelligence
+**4 passed, 1 warning in 73.52 seconds.** Warning: existing Starlette TestClient
+httpx deprecation. No dependency change. Integration tests use real PostgreSQL,
+synthetic retailers, identity dependency overrides and outer rollback with
+savepoints. Coverage includes duplicate SKU per retailer, cross-retailer
+isolation, safe archive, expiry states, invalid dates and quantities,
+movement history, negative stock rejection and forbidden quantity PATCH.
+Concurrent requests were not independently stress-tested, and these tests
+do not re-verify real Supabase JWTs for each simulated user. No new full
+regression was run.
 
-- Demand forecasting.
-- Insufficient history fallback.
-- Expiry risk classification.
-- Discount margin protection.
-- Restocking recommendations.
-- Explainable recommendation output.
+## 16. Module 3 — Frontend and Local UI
 
-### Module 6 — Surplus Marketplace
+Developer terminal result:
+- npx tsc --noEmit: passed.
+- npm run lint: passed.
+- npm run build: passed (Next.js 16.5.1, Turbopack).
+- Compiled in 3.6 s, TypeScript 5.9 s, 13/13 static-page generation tasks
+  completed; /dashboard/inventory dynamic; existing Proxy compiled.
+- git diff --check: no whitespace error reported; LF-to-CRLF notices only.
 
-- Listing creation.
-- Matching functionality.
-- Request validation.
-- Authorized status transitions.
-- Expired stock prevention.
-- Duplicate transfer prevention.
-- Atomic stock transfer.
+| UI check | Evidence |
+|---|---|
+| Protected inventory loaded from dashboard | Screenshot: inventory workspace |
+| Add Test Milk product | Screenshot: saved successfully, SKU MILK-001, price ₹30, stock 0 |
+| Receive BATCH-001 | Screenshot: 4 packets, cost ₹20, expiry Dec 15, 3-day countdown |
+| Near-expiry and low-stock | Screenshot: 1 near-expiry product, 1 low-stock product |
+| Product and batch edit | Screenshots: price ₹35, cost ₹22 |
+| Stock adjustment and history | Screenshot: RECEIPT +4, ADJUSTMENT -4, zero stock |
+| Archive guard | Screenshot: archive disabled when product displayed 5 units |
+| Active-products filter after archive | Screenshot: 0 matching active products; archived-filter readback pending |
+| Search/filter combinations | Implemented; explicit complete manual confirmation pending |
+| Responsive and accessibility coverage | Responsive layout implemented; full audit pending |
 
-### Module 7 — Dashboard and Analytics
+The screenshots are local synthetic-data functional evidence. Final production
+checks have not been reported. The user may verify those remaining cases during
+the live smoke test. No implied full regression or security audit.
 
-- Actual revenue calculations.
-- Inventory analytics.
-- Sales trend calculations.
-- Empty states.
-- Date filtering.
-- Responsive layouts.
+## 17. Remaining Testing
 
-### Module 8 — Final Testing
+Module 4: authenticated sales, FEFO/eligible stock allocation, negative/expired
+stock rejection, atomic rollback, concurrent-update protection, retailer
+isolation, explainable recommendation output, real-data dashboard KPIs and
+empty states. Forecast/restock only if included, with honest insufficient-data
+fallback.
 
-- Full regression test suite.
-- Authentication and authorization review.
-- Database security review.
-- Production deployment testing.
-- Performance and accessibility review.
+Module 5: final focused/full regression as time permits, security and
+configuration review, responsive QA, end-to-end deployed application,
+official submission materials. Database password rotation remains an explicit
+security exception requiring resolution before any real retailer data.
 
-## 16. Assessment and Next Action
+## 18. Assessment and Next Action
 
-Module 2 is functionally complete based on local testing and developer-confirmed
-production deployment and nine live functional checks. Earlier full test suite
-passed 40/40; latest full suite passed 39/40 and its isolated failure passed on
-retry. Root cause remains open. No claim of fully secured production readiness
-is made. Apply and push the final documentation-only closure update, and start
-Module 3 in a separate new chat.
+Modules 0–2 completed and deployed, with previous 9/9 live functional checks
+developer-confirmed. Module 3 migration, focused backend suite and frontend
+production build passed. Archive and local stock workflow evidence recorded
+above. Finish Git push, live inventory verification and document actual
+production results before completing Module 3; then start Module 4 in a new chat.
+Use synthetic data only.

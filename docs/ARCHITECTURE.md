@@ -14,8 +14,8 @@ flowchart TD
     B --> C[FastAPI REST API]
     B --> D[Supabase Auth]
     D -. JWT .-> B
-    C --> E[Retailer Service and planned business services]
-    E --> F[AI Intelligence Engine - Planned]
+    C --> E[Retailer and Inventory Services]
+    E -.-> F[Smart Recommendations - Planned]
     C --> G[SQLAlchemy ORM]
     E --> G
     G --> H[Supabase PostgreSQL]
@@ -77,13 +77,9 @@ and package-lock.json.
 
 ### Intelligence Layer — Planned
 
-- Pandas
-- NumPy
-- Scikit-learn
-- Statistical forecasting
-- Explainable recommendation rules
-
-Intelligence dependencies will be installed in Module 5.
+Module 4 will use explainable recommendations grounded in real inventory and
+sales. Advanced forecasting/restocking are optional; do not install extra
+dependencies until necessary. No trained model is implemented.
 
 ## 3. Repository Structure
 
@@ -111,6 +107,8 @@ stockrescue-ai/
 │       │   ├── auth/verification-error/page.tsx
 │       │   ├── onboarding/page.tsx
 │       │   ├── dashboard/page.tsx
+│       │   ├── dashboard/inventory/page.tsx
+│       │   ├── dashboard/inventory/actions.ts
 │       │   ├── layout.tsx
 │       │   ├── globals.css
 │       │   └── icon.svg
@@ -121,6 +119,7 @@ stockrescue-ai/
 │       │   │   ├── signup-form.tsx
 │       │   │   └── logout-button.tsx
 │       │   ├── retailer/onboarding-form.tsx
+│       │   ├── inventory/inventory-workspace.tsx
 │       │   ├── brand/brand-logo.tsx
 │       │   ├── layout/public-navbar.tsx
 │       │   ├── layout/public-footer.tsx
@@ -141,22 +140,30 @@ stockrescue-ai/
 │   │   ├── main.py
 │   │   ├── api/dependencies.py
 │   │   ├── api/v1/retailers.py
+│   │   ├── api/v1/inventory.py
 │   │   ├── core/config.py
 │   │   ├── core/security.py
 │   │   ├── core/exceptions.py
 │   │   ├── db/base.py
 │   │   ├── db/session.py
 │   │   ├── models/retailer.py
+│   │   ├── models/product.py
+│   │   ├── models/inventory_batch.py
+│   │   ├── models/stock_movement.py
 │   │   ├── schemas/retailer.py
-│   │   └── services/retailer.py
+│   │   ├── schemas/inventory.py
+│   │   ├── services/retailer.py
+│   │   └── services/inventory.py
 │   ├── alembic/env.py
 │   ├── alembic/versions/
 │   │   ├── 1ae221edc41c_initialize_database_foundation.py
-│   │   └── c78f0ffcc79b_create_retailers_table.py
+│   │   ├── c78f0ffcc79b_create_retailers_table.py
+│   │   └── e1be387f738d_create_inventory_management_tables.py
 │   ├── scripts/test_db_connection.py
 │   ├── tests/test_health.py
 │   ├── tests/test_authentication.py
 │   ├── tests/test_retailers.py
+│   ├── tests/test_inventory.py
 │   ├── alembic.ini
 │   ├── .env.example
 │   └── requirements.txt
@@ -193,20 +200,14 @@ Private backend/.env and frontend/.env.local are local only and must not be comm
 | /auth/callback | PKCE session exchange |
 | /auth/verification-error | Failed verification recovery navigation |
 | /onboarding | Protected retailer setup |
-| /dashboard | Protected real business profile |
+| /dashboard | Protected real business profile and inventory navigation |
+| /dashboard/inventory | Protected real inventory workspace |
 
 ### Planned Routes
 
-- /inventory
-- /sales
-- /insights
-- /surplus
-- /analytics
-- /help
-- /settings
-
-Planned routes must not be presented as working features
-until implemented.
+Module 4 will add basic sales, smart recommendation and dashboard UI.
+Exact routes are to be finalized in that module. Surplus marketplace and
+advanced analytics are outside the hackathon MVP.
 
 ### API Communication
 
@@ -225,6 +226,13 @@ Responsibilities:
 - Reusable health endpoint functions.
 
 frontend/src/lib/retailer.ts adds typed requests for the three retailer endpoints with Authorization: Bearer ACCESS_TOKEN. Runtime response schema validation is still pending.
+
+Inventory server actions in frontend/src/app/dashboard/inventory/actions.ts use
+requireAuthenticatedUser() and the same API client. The server page uses
+requireRetailerProfile(); the existing /dashboard/:path* proxy covers inventory.
+The interactive workspace receives product data, not the access token.
+Successful stock changes refresh server-derived summaries; failed refresh after
+a saved mutation is reported separately to discourage duplicate adjustments.
 
 ### Design System
 
@@ -252,29 +260,27 @@ Responsible for:
 - Response formatting.
 - HTTP status codes.
 
-Business endpoints use the configurable /api/v1 prefix. The retailer router is registered in app/main.py. app/core/exceptions.py normalizes HTTP and validation exceptions.
+Business endpoints use the configurable /api/v1 prefix. The retailer and inventory routers are registered in app/main.py. app/core/exceptions.py normalizes HTTP and validation exceptions.
 
 ### Service Layer
 
-Responsible for:
-
-- Retailer profile create/read/update, unique-user enforcement, and rollback on SQLAlchemy errors (implemented).
-- Business rules.
-- Inventory management (planned).
-- Sales transactions.
-- Stock movement operations.
-- Surplus marketplace operations.
-- Analytics calculations.
+- Retailer profile create/read/update, unique-user enforcement and rollback.
+- Inventory product, batch, expiry and stock movement operations in
+  app/services/inventory.py. Router resolves retailer from verified token;
+  owned_product/owned_batch scope queries to retailer. Private UUIDs are never
+  accepted as client-supplied ownership IDs.
+- Inventory transactions: all mutating batch operations lock the product row
+  first, then the batch where applicable; archival locks the product and checks
+  remaining quantity. Receipts and adjustments commit stock and movement together.
+  Rollbacks on validation, conflicts or SQLAlchemy errors.
+- Batch PATCH cannot write quantity. No destructive product or batch deletion.
+- Module 4 sales must reuse product-first locking and transaction conventions.
 
 ### Intelligence Layer
 
-Responsible for:
-
-- Demand forecasting.
-- Expiry risk analysis.
-- Discount recommendations.
-- Restocking recommendations.
-- Surplus matching scores.
+Module 3 date-based expiry indicators are deterministic, not ML. Module 4
+will add explainable recommendations using actual inventory/sales; advanced
+forecasting and restocking are optional.
 
 ### Database Layer
 
@@ -321,9 +327,9 @@ Business services must explicitly manage transaction commits.
 
 Pool capacity must be reviewed before scaling the backend.
 
-## 7. Database Schema — Retailers implemented; other tables planned
+## 7. Database Schema — Retailers and inventory implemented
 
-Only retailers has been created in Module 2. The remaining schema definitions below preserve the approved future design and are not implemented yet.
+Four business tables are implemented. Sales and sale_items remain proposed for Module 4.
 
 ### 7.1 retailers — implemented
 
@@ -346,132 +352,89 @@ RLS enabled; no public policies; privileges revoked from PUBLIC, anon,
 authenticated and service_role. The privileged backend still enforces
 ownership explicitly. Migration: c78f0ffcc79b.
 
-### 7.2 products
+### 7.2 products — implemented
 
-- id: UUID primary key
-- retailer_id: Foreign key
-- name
-- sku
-- category
-- unit
-- selling_price
-- reorder_level
-- is_active
-- created_at
-- updated_at
+| Field | Type / constraint |
+|---|---|
+| id | UUID PK |
+| retailer_id | UUID FK retailers.id, RESTRICT, indexed |
+| name | VARCHAR(150), nonblank |
+| sku | VARCHAR(60), trimmed uppercase, nonblank |
+| category | VARCHAR(100) |
+| unit | VARCHAR(30) |
+| selling_price | NUMERIC(12,2), non-negative |
+| reorder_level | INTEGER, non-negative, default 0 |
+| is_active | BOOLEAN, default true |
+| created_at / updated_at | TIMESTAMPTZ, default now(); ORM updates updated_at |
 
-Purpose: Maintain retailer-specific product information.
+Unique (retailer_id, sku), including archived products.
 
-SKU must be unique within each retailer account.
+### 7.3 inventory_batches — implemented
 
-### 7.3 inventory_batches
+| Field | Type / constraint |
+|---|---|
+| id | UUID PK |
+| product_id | UUID FK products.id, RESTRICT, indexed |
+| batch_number | VARCHAR(80), nonblank |
+| quantity | INTEGER, non-negative, default 0 |
+| cost_price | NUMERIC(12,2), non-negative |
+| received_date | DATE |
+| expiry_date | Nullable DATE, indexed; cannot precede received date |
+| created_at | TIMESTAMPTZ, default now() |
 
-- id: UUID primary key
-- product_id: Foreign key
-- batch_number
-- quantity
-- cost_price
-- received_date
-- expiry_date: Nullable
-- created_at
+Unique (product_id, batch_number). Nullable expiry denotes non-perishable stock.
+Quantities are whole-number units; PostgreSQL integer range enforced.
 
-Purpose: Track batch-level inventory and expiry information.
+### 7.4 stock_movements — implemented
 
-### 7.4 sales
+| Field | Type / constraint |
+|---|---|
+| id | UUID PK |
+| batch_id | UUID FK inventory_batches.id, RESTRICT, indexed |
+| movement_type | VARCHAR(20): RECEIPT, ADJUSTMENT, SALE |
+| quantity_change | INTEGER, nonzero; receipt positive, sale negative |
+| reference_id | Nullable UUID, reserved for future references |
+| reason | VARCHAR(255), nonblank |
+| created_at | TIMESTAMPTZ, default now() |
 
-- id: UUID primary key
-- retailer_id: Foreign key
-- total_amount
-- total_cost
-- sale_date
+SALE is reserved for Module 4. No sales functionality yet.
+All three inventory tables have RLS enabled and all privileges revoked from
+PUBLIC, anon, authenticated, service_role; no direct API-role policies.
 
-Purpose: Maintain completed sales transactions.
+### 7.5 sales and sale_items — planned
 
-### 7.5 sale_items
+Module 4 will finalize schema for retailer-owned sales, product/batch
+allocations, quantities, unit prices/costs and totals. Do not apply a migration
+or claim these tables exist yet.
 
-- id: UUID primary key
-- sale_id: Foreign key
-- product_id: Foreign key
-- batch_id: Foreign key
-- quantity
-- unit_price
-- unit_cost
-
-Purpose: Store product and batch allocations for each sale.
-
-### 7.6 stock_movements
-
-- id: UUID primary key
-- batch_id: Foreign key
-- movement_type
-- quantity_change
-- reference_id: Nullable
-- reason
-- created_at
-
-Purpose: Maintain inventory movement history.
-
-### 7.7 surplus_listings
-
-- id: UUID primary key
-- retailer_id: Foreign key
-- batch_id: Foreign key
-- quantity
-- offer_price
-- status
-- created_at
-
-Purpose: Publish eligible surplus inventory.
-
-### 7.8 surplus_requests
-
-- id: UUID primary key
-- listing_id: Foreign key
-- buyer_retailer_id: Foreign key
-- requested_quantity
-- status
-- created_at
-- updated_at
-
-Purpose: Manage retailer-to-retailer surplus requests.
-
-## 8. Entity Relationship Diagram — Planned
+## 8. Entity Relationship Diagram — Implemented Module 3
 
 ```mermaid
 erDiagram
     RETAILERS ||--o{ PRODUCTS : owns
     PRODUCTS ||--o{ INVENTORY_BATCHES : contains
-    RETAILERS ||--o{ SALES : records
-    SALES ||--|{ SALE_ITEMS : includes
-    PRODUCTS ||--o{ SALE_ITEMS : references
-    INVENTORY_BATCHES ||--o{ SALE_ITEMS : allocates
-    INVENTORY_BATCHES ||--o{ STOCK_MOVEMENTS : tracks
-    RETAILERS ||--o{ SURPLUS_LISTINGS : publishes
-    INVENTORY_BATCHES ||--o{ SURPLUS_LISTINGS : supplies
-    SURPLUS_LISTINGS ||--o{ SURPLUS_REQUESTS : receives
-    RETAILERS ||--o{ SURPLUS_REQUESTS : submits
+    INVENTORY_BATCHES ||--o{ STOCK_MOVEMENTS : records
 ```
+
+Future sales should reference the retailer, products and allocated batches.
+Surplus marketplace is removed.
 
 ## 9. Database Integrity Rules
 
-- Use UUID primary keys.
-- Use decimal or numeric types for monetary values.
-- Use timezone-aware timestamps.
-- Prevent negative stock quantities.
-- Validate positive transaction quantities.
-- Enforce retailer-specific product ownership.
-- Prevent expired stock sales and transfers.
-- Prevent overselling.
-- Use FEFO for eligible sales batch allocation.
-- Use atomic database transactions for sales and transfers.
-- Use appropriate row locking for concurrent stock updates.
-- Prevent duplicate stock transfers.
-- Preserve historical sales records.
-- Archive products instead of deleting historical references.
-- Add appropriate foreign keys, constraints, and indexes.
-
-These rules must be implemented and tested in the relevant
-business modules.
+- UUIDs, decimal money, timezone-aware timestamps, non-negative quantity/cost,
+  retailer-specific SKU and product-specific batch uniqueness.
+- Backend validates inputs; ownership scopes every inventory query.
+- Stock receipt/adjustment and movement creation commit atomically; product-first
+  locking serializes inventory mutations and archival. No concurrent stress test
+  has been performed.
+- Archive only if total quantity is zero; preserve all historical records.
+- IST date classification: expiry < today means expired; 0–7 days near expiry;
+  >7 days safe, null expiry non-perishable, zero stock EMPTY. Available = total
+  minus expired; low stock if available <= reorder level.
+- Module 4 sales must prevent expired stock sales and overselling, use FEFO
+  where practical, lock products in a consistent order and commit all sales
+  and movements together. Do not call existing commit-owning adjustment service
+  inside a multi-item sale transaction.
 
 ## 10. Authentication Architecture — Implemented and deployed
 
@@ -534,76 +497,17 @@ The backend uses a privileged DB account that can bypass RLS. All future queries
 must enforce retailer isolation; frontend controls alone are not authorization.
 Local JWT verification is not immediate session revocation detection.
 
-## 11. Intelligence Architecture — Planned
+## 11. Smart Recommendations — Planned Module 4
 
-### Demand Forecasting
+Use actual batch expiry dates, stock quantities, costs/prices and sales
+history. Prefer simple explainable expiry-aware discount recommendations;
+show reason and protect minimum margins. Do not recommend selling expired
+stock. If insufficient sales history exists, disclose the limitation rather
+than fabricate predictions. Basic dashboard measures should come from actual
+persisted sales and inventory.
 
-Input:
-
-- Historical daily sales quantities.
-- Product identity.
-- Available sales history.
-
-Method:
-
-- Seven-day and fourteen-day moving averages.
-- Regression when sufficient historical data exists.
-- Comparison against a simple baseline.
-- Non-negative seven-day demand forecasts.
-- Explicit fallback for insufficient history.
-
-### Expiry Risk
-
-Potential surplus:
-
-max(0, batch quantity - expected demand before expiry)
-
-Risk classification:
-
-- Low: Below 20 percent.
-- Medium: 20 percent to below 50 percent.
-- High: 50 percent or above.
-- Expired: Separate classification.
-
-Demand must be allocated consistently across batches
-using FEFO to avoid counting the same demand repeatedly.
-
-### Smart Discounts
-
-Consider:
-
-- Remaining shelf life.
-- Potential surplus.
-- Product selling price.
-- Product cost.
-- Minimum acceptable margin.
-
-Recommendations must be explainable.
-
-No guaranteed sales increase should be claimed.
-
-### Restocking
-
-Recommended quantity:
-
-max(0, forecast demand + safety stock - usable stock)
-
-High expiry risk must be considered before recommending
-additional stock.
-
-### Surplus Matching
-
-Consider:
-
-- Product identity.
-- Retailer location.
-- Available quantity.
-- Remaining shelf life.
-- Offer price.
-- Estimated buyer demand.
-
-Marketplace operations must prevent expired stock transfers,
-overselling, and duplicate transfer confirmation.
+Advanced moving-average forecasting and restocking are optional if time and
+data permit. No surplus marketplace or advanced analytics in the hackathon MVP.
 
 ## 12. Environment Configuration
 
@@ -639,9 +543,12 @@ Current baseline revision:
 
 Current database revision:
 
-c78f0ffcc79b (head)
+e1be387f738d (head)
 
 The baseline initializes migration tracking; c78f0ffcc79b creates retailers, adds checks/uniqueness, enables RLS and revokes direct API privileges.
+The e1be387f738d migration creates the three inventory tables with constraints,
+indexes and the same backend-only access strategy. Upgrade and Alembic check
+passed.
 Alembic env.py imports registered models and filters reflected unmanaged tables from autogeneration. Review generated SQL before applying it.
 
 Alembic loads DATABASE_URL from the backend configuration.
@@ -677,7 +584,7 @@ Existing deployed endpoints (Modules 1–2):
 - https://stockrescue-ai.vercel.app/ (Vercel Hobby)
 - https://stockrescue-ai-backend.onrender.com/ (Render Free)
 - Branch: main. Explicit production CORS origin: https://stockrescue-ai.vercel.app.
-- Shared Supabase PostgreSQL. Module 2 schema migrated and verified; updated code deployed (developer confirmed).
+- Shared Supabase PostgreSQL. Module 3 schema migrated and verified; Module 2 code is the last confirmed production deployment. Module 3 deployment pending.
 
 Deployment requirements:
 
@@ -722,16 +629,26 @@ independently determined by the frontend.
 
 ## 16. Verified implementation
 
-- Module 1 health, public site, service connectivity, deployment and recovery.
-- Module 2 real JWT authentication and three retailer endpoints; manual API checks
-  10/10 passed, including separate users and identity spoofing rejection.
-- Retailer database migration head c78f0ffcc79b. RLS and role read/write restrictions verified.
-- Login, signup, email delivery, onboarding persistence, dashboard, logout and
-  public navigation tested locally with developer confirmations.
-- Earlier backend suite 40/40 passed; latest suite 39/40 with intermittent 503
-  during test setup; failed test passed on retry.
-- TypeScript, ESLint and frontend production build passed (12/12 static pages,
-  authenticated pages dynamic). Module 2 deployment and nine live checks confirmed by developer.
+- Modules 1–2 foundation, auth and retailer onboarding locally and live; Module 2
+  manual API 10/10 and production checklist 9/9 developer-confirmed.
+- Earlier complete backend suite 40/40; latest full suite 39/40 with one 503
+  during setup, passed on retry (Module 2).
+
+- Database: upgraded from c78f0ffcc79b to e1be387f738d (head); Alembic
+  check reported no new upgrade operations. All three new tables verified with
+  RLS enabled, no tested privileges for anon/authenticated/service_role, and
+  backend SELECT/INSERT/UPDATE privileges.
+- Python compilation succeeded. Focused inventory integration suite: 4 passed,
+  1 existing Starlette TestClient deprecation warning, 73.52 seconds.
+- TypeScript, ESLint and Next.js 16.5.1 production build passed. 13/13 static
+  pages generated by the build worker; /dashboard/inventory is dynamic.
+- Local UI evidence: real product creation, batch receipt, 3-day expiry
+  countdown, low-stock indicator, product price edit (₹35), batch cost edit
+  (₹22), -4 stock adjustment with receipt/adjustment history, and disappearance
+  from the Active products filter after archival. Explicit archived-filter
+  readback and production smoke checks remain to be recorded.
+- No fresh full backend regression was run in Module 3; historical Module 2
+  latest full suite remains 39/40 with its failed test passing on retry.
 
 ## 17. Known Limitations and Pending Work
 
@@ -749,11 +666,11 @@ independently determined by the frontend.
 - Production Module 2 authentication, email delivery, retailer access and logout
   passed the developer-confirmed live checklist (9/9). This is functional evidence, not a security audit.
 
-- Product, inventory, sales, intelligence, marketplace and analytics modules are not implemented.
+- Basic sales, recommendations and dashboard KPIs remain for Module 4. Surplus marketplace and advanced analytics are removed.
 - Profile edit UI and dedicated email resend flow are not implemented.
 - Runtime API response schema validation and recovery UI remain pending.
 - Starlette TestClient deprecation warning; ESLint 9 retained for compatibility.
 - Sydney database latency and free-tier cold starts may affect reliability.
 - Database pool capacity and public health endpoint abuse protection need review.
 - The latest intermittent HTTP 503 is not root-caused.
-- Module 2 handoff ready; apply the closing documentation commit before starting Module 3 in a new chat. Exact latest commit and deployment logs were not supplied.
+- Module 3 handoff follows the pending documentation commit, push and production smoke verification; then Module 4 in a new chat.

@@ -19,7 +19,7 @@ http://localhost:3000
 
 Production base URL: https://stockrescue-ai-backend.onrender.com
 Production frontend: https://stockrescue-ai.vercel.app
-Module 2 endpoints are locally verified; production deployment and end-to-end retailer flow confirmed by developer.
+Module 2 endpoints are deployed and verified by the developer. Module 3 inventory endpoints are locally implemented and verified; production deployment pending.
 
 ## 2. API Documentation
 
@@ -304,379 +304,179 @@ backend/app/core/security.py.
 
 The following Modules 3–7 contracts remain proposed, subject to Lean MVP scope.
 
-## 8. Planned Inventory APIs
+## 8. Implemented Inventory APIs — Module 3
 
-Module 3: Inventory Management.
+All routes require a verified bearer token and an existing retailer profile.
+Resource ownership is checked through the retailer, product and batch
+relationships; another retailer’s resource returns 404. The router uses the
+same success/error envelopes as Module 2.
 
-Authentication: Required.
-
-### Product Endpoints
-
-| Method | Path | Purpose |
+| Method | Endpoint | Success / purpose |
 |---|---|---|
-| GET | /api/v1/products | List retailer products |
-| POST | /api/v1/products | Create product |
-| GET | /api/v1/products/{id} | Get product details |
-| PATCH | /api/v1/products/{id} | Update product |
-| DELETE | /api/v1/products/{id} | Archive product |
+| GET | /api/v1/products | 200, list owned products; optional search and include_archived |
+| POST | /api/v1/products | 201, create product |
+| GET | /api/v1/products/{id} | 200, product and stock summary |
+| PATCH | /api/v1/products/{id} | 200, update active product |
+| DELETE | /api/v1/products/{id} | 200, archive zero-stock product |
+| GET | /api/v1/products/{id}/batches | 200, list owned batches |
+| POST | /api/v1/products/{id}/batches | 201, receive batch |
+| PATCH | /api/v1/batches/{id} | 200, edit batch metadata |
+| POST | /api/v1/batches/{id}/adjustments | 200, adjust stock and record movement |
+| GET | /api/v1/batches/{id}/movements | 200, movement history |
 
-Proposed product creation request:
+### Product payload and response
+
+POST example (synthetic):
 
 ```json
 {
-  "name": "Milk",
-  "sku": "MILK-500",
+  "name": "Test Milk",
+  "sku": "MILK-001",
   "category": "Dairy",
-  "unit": "packet",
-  "selling_price": 30.00,
-  "reorder_level": 10
+  "unit": "Packet",
+  "selling_price": "30.00",
+  "reorder_level": 5
 }
 ```
 
-### Inventory Batch Endpoints
+Name 1–150, SKU 1–60 (trimmed uppercase), category 1–100, unit 1–30.
+Money is non-negative decimal with up to 12 digits and 2 decimal places.
+Reorder level is a whole integer from 0 to 2147483647, default 0. PATCH accepts
+a nonempty subset of these fields; no explicit null for any. Unknown fields,
+including retailer_id and is_active, are rejected.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /api/v1/products/{id}/batches | List product batches |
-| POST | /api/v1/products/{id}/batches | Create inventory batch |
-| PATCH | /api/v1/batches/{id} | Update batch information |
-| POST | /api/v1/batches/{id}/adjustments | Adjust stock |
+GET list parameters: search (max 150 characters, case-insensitive name, SKU
+or category; default empty) and include_archived (boolean, default false).
+GET returns a list; create/read/update/archive return one product object.
 
-Proposed batch creation request:
+Product data fields: id, retailer_id, name, sku, category, unit, selling_price
+(decimal string), reorder_level, is_active, created_at, updated_at,
+batch_count, total_quantity, available_quantity, expired_quantity,
+near_expiry_quantity, safe_quantity, low_stock.
+
+DELETE safely sets is_active=false only when total_quantity is zero. Archived
+products remain readable by owner, SKU remains reserved, and batch/movement
+history is retained. No restore endpoint in Module 3. Archived product
+mutations are forbidden.
+
+### Batch payload and response
+
+POST example (synthetic):
 
 ```json
 {
   "batch_number": "BATCH-001",
-  "quantity": 50,
-  "cost_price": 24.00,
+  "quantity": 4,
+  "cost_price": "20.00",
   "received_date": "2026-12-12",
-  "expiry_date": "2026-12-18"
+  "expiry_date": "2026-12-15"
 }
 ```
 
-Proposed stock adjustment request:
+Batch number: trimmed 1–80 characters, unique per product.
+Quantity: integer 0–2147483647. Cost price: non-negative NUMERIC(12,2).
+Expiry may be null; otherwise not earlier than received date.
+Positive initial quantity creates a RECEIPT movement atomically.
+
+PATCH accepts a nonempty subset of batch_number, cost_price, received_date,
+expiry_date. Only expiry_date may be null. Resulting merged dates are
+validated. Quantity is prohibited in PATCH; use adjustments instead.
+
+Batch response fields: id, product_id, batch_number, quantity, cost_price
+(decimal string), received_date, expiry_date, created_at, expiry_status,
+days_to_expiry (nullable). The list sorts by earliest expiry, null last.
+
+### Expiry and stock summary definitions
+
+IST calendar dates: EXPIRED if expiry before today; NEAR_EXPIRY if 0–7 days
+inclusive; SAFE beyond 7 days; NON_PERISHABLE if expiry null; EMPTY when
+quantity is zero. Safe quantity includes safe and non-perishable inventory.
+Available = total − expired. Low stock is available <= reorder_level.
+These are rule-based, not trained predictions.
+
+### Stock adjustments and history
+
+POST /api/v1/batches/{id}/adjustments
 
 ```json
 {
-  "quantity_change": -5,
-  "reason": "Damaged inventory"
+  "quantity_change": -4,
+  "reason": "Synthetic damaged inventory"
 }
 ```
 
-Inventory rules:
+Signed nonzero integer, range -2147483647 to 2147483647; reason trimmed 1–255
+characters. Resulting quantity must be 0–2147483647. Returns updated batch.
+Product row then batch row locked; update and ADJUSTMENT record share a
+single transaction. No client ownership fields accepted.
 
-- SKU must be unique within each retailer account.
-- Stock quantities must not become negative.
-- Product ownership must be verified.
-- Batch ownership must be verified.
-- Stock adjustments must create movement records.
-- Historical products should be archived rather than deleted.
-- Expiry dates may be null for non-perishable products.
+GET movements: limit (1–500, default 100); newest first. Returns array of
+id, batch_id, movement_type, quantity_change, reference_id (nullable), reason
+and created_at. Movement types RECEIPT and ADJUSTMENT are implemented;
+SALE is reserved for Module 4. Archived history readable.
 
-## 9. Planned Sales APIs
+### Inventory error codes
 
-Module 4: Sales Management.
-
-Authentication: Required.
-
-| Method | Path | Purpose |
+| Status | Code | Condition |
 |---|---|---|
-| POST | /api/v1/sales | Record sale |
-| GET | /api/v1/sales | List sales |
-| GET | /api/v1/sales/{id} | Get sale details |
-
-Proposed sale creation request:
-
-```json
-{
-  "items": [
-    {
-      "product_id": "PRODUCT_UUID",
-      "quantity": 3
-    }
-  ]
-}
-```
-
-Backend responsibilities:
-
-- Validate retailer ownership.
-- Validate available usable stock.
-- Allocate eligible batches using FEFO.
-- Prevent expired inventory sales.
-- Prevent overselling.
-- Calculate prices and costs on the backend.
-- Record sale and sale items.
-- Update inventory quantities.
-- Record stock movements.
-- Commit all changes atomically.
-
-Discounted sale price handling will be finalized
-during Module 4 and Module 5.
-
-Client-supplied totals must not be trusted.
-
-## 10. Planned Intelligence APIs
-
-Module 5: AI Intelligence Engine.
-
-Authentication: Required.
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /api/v1/insights/expiry-risk | Identify expiry risks |
-| GET | /api/v1/insights/forecast/{product_id} | Forecast product demand |
-| GET | /api/v1/insights/discounts | Get discount recommendations |
-| GET | /api/v1/insights/restocking | Get restocking recommendations |
-| GET | /api/v1/insights/recommendations | Get consolidated recommendations |
-
-### Expiry Risk Response Requirements
-
-- Product identifier and name.
-- Inventory batch identifier.
-- Available quantity.
-- Expiry date.
-- Remaining shelf life.
-- Estimated demand before expiry.
-- Potential surplus quantity.
-- Risk percentage.
-- Risk classification.
-- Recommendation reason.
-
-Risk levels:
-
-- LOW: Below 20 percent.
-- MEDIUM: 20 percent to below 50 percent.
-- HIGH: 50 percent or above.
-- EXPIRED: Separate classification.
-
-### Demand Forecast Response Requirements
-
-- Product identifier.
-- Historical data availability.
-- Forecasting method.
-- Forecast period.
-- Daily predicted demand.
-- Total predicted demand.
-- Baseline comparison when sufficient data exists.
-- Data limitations.
-
-Forecast horizon: Seven days.
-
-### Smart Discount Response Requirements
-
-- Product and batch information.
-- Current selling price.
-- Recommended discount percentage.
-- Recommended selling price.
-- Expiry urgency.
-- Potential surplus.
-- Recommendation explanation.
-
-Recommendations must respect configured minimum margins.
-
-### Restocking Response Requirements
-
-- Product information.
-- Current usable stock.
-- Forecast demand.
-- Safety stock.
-- Recommended reorder quantity.
-- Expiry risk considerations.
-- Recommendation explanation.
-
-Intelligence outputs must use actual retailer data.
-
-Insufficient data must be clearly communicated.
-
-Predictions must not be fabricated.
-
-## 11. Planned Surplus Marketplace APIs
-
-Module 6: Surplus Marketplace.
-
-Authentication: Required.
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /api/v1/surplus/listings | Discover available listings |
-| POST | /api/v1/surplus/listings | Publish surplus listing |
-| GET | /api/v1/surplus/matches | Get relevant matches |
-| PATCH | /api/v1/surplus/listings/{id} | Update listing |
-| POST | /api/v1/surplus/listings/{id}/requests | Request surplus stock |
-| GET | /api/v1/surplus/requests | List incoming and outgoing requests |
-| PATCH | /api/v1/surplus/requests/{id}/status | Manage request status |
-
-Proposed listing creation request:
-
-```json
-{
-  "batch_id": "BATCH_UUID",
-  "quantity": 20,
-  "offer_price": 22.00
-}
-```
-
-Proposed purchase request:
-
-```json
-{
-  "requested_quantity": 10
-}
-```
-
-Marketplace workflow:
-
-1. Retailer publishes eligible surplus inventory.
-2. Other retailers discover matching listings.
-3. Buyer submits a request.
-4. Seller accepts or rejects the request.
-5. Authorized parties confirm the transfer.
-6. Inventory and movement records are updated atomically.
-
-Marketplace rules:
-
-- Prevent expired inventory listings and transfers.
-- Prevent requests exceeding available quantity.
-- Prevent self-purchase requests.
-- Verify seller and buyer permissions.
-- Prevent duplicate stock transfers.
-- Revalidate available inventory before transfer.
-- Preserve transaction history.
-
-Exact request status transitions and confirmation
-permissions will be finalized in Module 6.
-
-Online payment processing is outside the MVP scope.
-
-## 12. Planned Analytics APIs
-
-Module 7: Dashboard and Analytics.
-
-Authentication: Required.
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /api/v1/analytics/overview | Dashboard summary |
-| GET | /api/v1/analytics/sales-trends | Sales trends |
-| GET | /api/v1/analytics/inventory | Inventory analytics |
-| GET | /api/v1/analytics/waste-risk | Expiry and waste risk |
-
-Analytics requirements:
-
-- Use actual database records.
-- Scope results to the authenticated retailer.
-- Support relevant date filters.
-- Calculate revenue and cost consistently.
-- Distinguish actual losses from estimated risk.
-- Return meaningful empty states.
-- Do not generate fake chart values.
-
-## 13. Business Error Codes (planned unless marked implemented)
-
-| Error Code | Meaning |
-|---|---|
-| AUTHENTICATION_REQUIRED | Missing credentials (implemented) |
-| INVALID_ACCESS_TOKEN | Invalid token (implemented) |
-| AUTHENTICATION_UNAVAILABLE | Authentication provider unavailable (implemented) |
-| INVALID_AUTHENTICATION_SCHEME | Unsupported scheme if received (implemented) |
-| HTTP_ERROR | Generic HTTP exception (implemented) |
-| FORBIDDEN | Operation not permitted |
-| VALIDATION_ERROR | Invalid request data (implemented) |
-| RETAILER_NOT_FOUND | Retailer profile missing (implemented) |
-| RETAILER_ALREADY_EXISTS | Duplicate retailer profile (implemented) |
-| PRODUCT_NOT_FOUND | Product unavailable |
-| DUPLICATE_SKU | SKU already exists |
-| BATCH_NOT_FOUND | Inventory batch unavailable |
-| INSUFFICIENT_STOCK | Requested stock unavailable |
-| EXPIRED_STOCK | Expired inventory operation |
-| INVALID_QUANTITY | Invalid stock quantity |
-| SALE_NOT_FOUND | Sale unavailable |
-| LISTING_NOT_FOUND | Surplus listing unavailable |
-| REQUEST_NOT_FOUND | Surplus request unavailable |
-| INVALID_STATUS_TRANSITION | Invalid workflow transition |
-| DATABASE_UNAVAILABLE | Database connection or operation failure (implemented) |
-| INTERNAL_ERROR | Unexpected server error |
-
-Other codes are proposed and must be implemented and tested in their corresponding modules.
-
-## 14. Authentication and Authorization Rules
-
-All future business endpoints must:
-
-- Require a valid Supabase access token.
-- Verify token signature and claims.
-- Derive identity from the verified token.
-- Resolve the associated retailer.
-- Enforce retailer-specific access.
-- Reject unauthorized resource access.
-- Avoid exposing sensitive internal information.
-
-Marketplace discovery is an intentional cross-retailer
-feature but must expose only authorized listing information.
-
-CORS configuration is not a substitute for authentication.
-
-## 15. Data Format Conventions
-
-- Resource identifiers: UUID strings.
-- Dates: ISO 8601 YYYY-MM-DD.
-- Timestamps: ISO 8601 with timezone.
-- Currency: INR.
-- Monetary storage: PostgreSQL numeric/decimal.
-- Stock quantities: Validated according to product units.
-- JSON property naming: snake_case.
-- Optional values: Explicitly nullable where appropriate.
-
-Monetary JSON serialization and rounding rules must be
-standardized before implementing financial calculations.
-
-## 16. Frontend API Client
-
-File:
-
-frontend/src/lib/api.ts
-
-Implemented interfaces and functions:
-
-- ApiResponse<T>
-- ApiError
-- BackendHealth
-- DatabaseHealth
-- apiRequest<T>()
-- getBackendHealth()
-- getDatabaseHealth()
-
-Configuration:
-
-NEXT_PUBLIC_API_URL
-
-Current behavior:
-
-- Centralized API base URL.
-- JSON response handling.
-- HTTP error handling.
-- Default 90-second request timeout.
-- No request caching.
-- Support for caller-supplied request options.
-
-Implemented typed retailer API functions in frontend/src/lib/retailer.ts: getRetailerProfile, createRetailerProfile and updateRetailerProfile. They attach the Bearer token. Runtime response validation, field-level error presentation improvements and TanStack Query integration remain future work.
-
-## 17. API Contract Change Rules
-
-- Do not rename approved endpoints without approval.
-- Update frontend and backend together.
-- Document request and response schema changes.
-- Update relevant automated tests.
-- Preserve compatibility with completed modules.
-- Keep OpenAPI documentation consistent.
-- Clearly distinguish implemented endpoints from planned ones.
-
-## 18. Current Verification Status
-
-Foundation endpoints and CORS are verified. Module 2 retailer endpoints and
-JWT validation have passed manual local real-token testing and automated
-tests. Earlier full suite: 40/40; latest full suite: 39/40 with one HTTP 503
-during test setup; targeted retry: 1/1 passed. Production Module 2 deployment and nine live functional checks are developer-confirmed. Database password rotation remains a security exception.
-No inventory, sales, intelligence, marketplace or analytics endpoint is
-implemented at this stage.
+| 401 | AUTHENTICATION_REQUIRED / INVALID_ACCESS_TOKEN | Missing or invalid token (existing auth dependency) |
+| 404 | RETAILER_NOT_FOUND | Profile missing |
+| 404 | PRODUCT_NOT_FOUND | Product unavailable or not owned |
+| 404 | BATCH_NOT_FOUND | Batch unavailable or not owned |
+| 409 | DUPLICATE_SKU | SKU already exists in retailer |
+| 409 | DUPLICATE_BATCH_NUMBER | Batch number already exists in product |
+| 409 | PRODUCT_ARCHIVED | Archive is read-only |
+| 409 | PRODUCT_HAS_STOCK | Nonempty product cannot be archived |
+| 409 | INSUFFICIENT_STOCK | Adjustment would result in negative quantity |
+| 409 | INVENTORY_CONFLICT | Other integrity constraint conflict |
+| 422 | VALIDATION_ERROR | Schema validation, unknown field, invalid UUID, etc. |
+| 422 | INVALID_EXPIRY_DATE | Batch edit would create invalid date ordering |
+| 422 | QUANTITY_LIMIT_EXCEEDED | Adjustment exceeds integer limit |
+| 503 | DATABASE_UNAVAILABLE / AUTHENTICATION_UNAVAILABLE | Database or authentication service unavailable |
+
+Unexpected errors must not disclose credentials. Backend errors are normalized
+through app/core/exceptions.py. Inventory router is app/api/v1/inventory.py,
+schemas app/schemas/inventory.py and services app/services/inventory.py.
+
+## 9. Module 4 — Planned Basic Sales, Recommendations and Dashboard
+
+Exact API paths and schemas will be finalized in Module 4. Required behavior:
+actual retailer-owned sales, safe atomic stock deduction and SALE movements,
+no expired stock sales or overselling, explainable stock/expiry discount
+recommendations and basic real-data dashboard KPIs. Advanced forecasting and
+restocking optional; no fabricated history. Surplus marketplace and advanced
+analytics removed. Do not treat planned endpoints as implemented.
+
+## 10. Authorization and Data Conventions
+
+- Verified JWT subject → retailer profile → scoped business queries.
+- CORS is not authorization; direct Supabase API roles denied business-table access.
+- UUID strings; ISO dates YYYY-MM-DD; timezone-aware ISO timestamps.
+- INR; decimal monetary values (inventory response serialized as strings).
+- Whole-number stock units; snake_case JSON; explicit null for nullable dates.
+- Every future mutation must validate input and use atomic transactions.
+- No real data while the database password rotation exception remains open.
+
+## 11. Frontend API Integration
+
+frontend/src/lib/api.ts provides apiRequest, ApiResponse and ApiError, 90-second
+timeout and no request cache. Retailer requests live in lib/retailer.ts.
+Inventory server actions: app/dashboard/inventory/actions.ts. They obtain the
+verified current session server-side for each action and use the shared client.
+The inventory workspace receives data, not access tokens. Path /dashboard/inventory
+is covered by the existing session proxy and requireRetailerProfile guard.
+
+## 12. API Contract Change Rules
+
+Preserve completed interfaces, document and test modifications, use exact
+paths, keep frontend/backend in sync, and distinguish planned and implemented
+features.
+
+## 13. Current Verification Status
+
+Module 2 earlier full suite 40/40, latest 39/40 with one database 503 during
+setup and isolated retry passed. Manual API 10/10 and live checks 9/9
+developer-confirmed. Module 3 focused inventory integration tests: 4/4
+passed; production build, TypeScript, lint and migration/security checks
+passed. Local inventory UI tested; production deployment remains pending.
+Use synthetic data only until the documented security exception is resolved.

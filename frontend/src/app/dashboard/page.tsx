@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -13,6 +12,7 @@ import {
   Sparkles,
   ArrowUpRight,
   CheckCircle2,
+  Boxes,
 } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -75,12 +75,18 @@ export default async function DashboardPage() {
 
   return (
     <main className="min-h-dvh px-4 py-5 sm:px-8 lg:px-12">
-
-      {/* Dashboard navigation */}
       <header className="glass-navbar mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
         <BrandLogo size={40} />
 
         <div className="flex flex-wrap items-center gap-4">
+          <Link
+            href="/dashboard/inventory"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand transition-colors hover:text-brand-dark"
+          >
+            <Boxes className="h-4 w-4" />
+            Inventory
+          </Link>
+
           <Link
             href="/about"
             className="text-sm font-semibold text-muted-foreground transition-colors hover:text-brand"
@@ -93,10 +99,7 @@ export default async function DashboardPage() {
       </header>
 
       <div className="mx-auto max-w-7xl space-y-7 py-8">
-
-        {/* Welcome banner */}
         <section className="animate-fade-up relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-indigo-500 to-violet-600 p-7 text-white shadow-xl shadow-indigo-500/15 sm:p-10">
-
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10"
@@ -108,7 +111,6 @@ export default async function DashboardPage() {
           />
 
           <div className="relative z-10">
-
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold">
               <Sparkles className="h-4 w-4" />
               Your retail workspace
@@ -124,16 +126,25 @@ export default async function DashboardPage() {
               inventory management and sustainable retail.
             </p>
 
-            <div className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-3 text-sm font-medium">
-              <CheckCircle2 className="h-5 w-5" />
-              Store setup completed
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-3 text-sm font-medium">
+                <CheckCircle2 className="h-5 w-5" />
+                Store setup completed
+              </div>
+
+              <Link
+                href="/dashboard/inventory"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
+              >
+                <Boxes className="h-5 w-5" />
+                Manage inventory
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* Retailer profile */}
         <section className="glass-card animate-fade-up p-6 sm:p-8">
-
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-brand-dark">
@@ -175,9 +186,7 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        {/* Workspace information */}
         <section className="glass-card animate-fade-up flex flex-wrap items-center justify-between gap-5 p-6">
-
           <div className="flex items-start gap-4">
             <div className="brand-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-xl">
               <Store className="h-6 w-6" />

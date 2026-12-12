@@ -17,7 +17,9 @@ http://127.0.0.1:8000
 Frontend Base URL:
 http://localhost:3000
 
-Production URLs will be documented after deployment.
+Production foundation base URL: https://stockrescue-ai-backend.onrender.com
+Production frontend: https://stockrescue-ai.vercel.app
+Module 2 endpoints are locally verified; production redeployment is pending.
 
 ## 2. API Documentation
 
@@ -35,11 +37,11 @@ http://127.0.0.1:8000/docs
 Content-Type: application/json
 Accept: application/json
 
-Protected endpoints will additionally require:
+Protected retailer endpoints additionally require:
 
 Authorization: Bearer ACCESS_TOKEN
 
-Authentication will be implemented in Module 2.
+Authentication is implemented using Supabase ES256 access tokens; no separate FastAPI password-login API is required.
 
 ## 4. Standard Response Format
 
@@ -67,11 +69,25 @@ Authentication will be implemented in Module 2.
 
 This is the approved response format for business endpoints.
 
-FastAPI's default validation and HTTP error responses
-are not yet normalized into this format.
+HTTP exceptions and request validation errors are normalized by
+backend/app/core/exceptions.py. Validation error responses include details
+with field and message, for example:
 
-Centralized exception handling will be implemented
-during subsequent development.
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Please check the submitted information.",
+    "details": [{"field": "body.phone", "message": "Invalid phone format"}]
+  }
+}
+```
+
+The field/message above is illustrative; Pydantic supplies actual validation
+messages. HTTP 401 responses include the WWW-Authenticate: Bearer header.
+Unhandled server exceptions are not guaranteed to follow this envelope.
+Swagger error response schemas are not yet fully documented.
 
 ## 5. HTTP Status Codes
 
@@ -189,26 +205,24 @@ Implementation:
 | GET | /redoc | Implemented |
 | GET | /openapi.json | Implemented |
 
-## 7. Planned Authentication and Retailer APIs
+## 7. Implemented Authentication and Retailer APIs — Module 2
 
-Module 2: Authentication and Retailer Management.
-
-Supabase Auth will manage registration, login, session
-management, and access token generation.
-
-FastAPI will verify Supabase access tokens.
+Supabase Auth manages email/password registration, verification, login,
+logout and access tokens. FastAPI verifies ES256 signatures via JWKS and
+validates issuer, audience, expiration, issued-at, optional not-before,
+authenticated role, non-anonymous state, UUID subject and email.
 
 ### Retailer Endpoints
 
-| Method | Path | Purpose |
+| Method | Path | Success |
 |---|---|---|
-| POST | /api/v1/retailers | Create retailer profile |
-| GET | /api/v1/retailers/me | Get current retailer profile |
-| PATCH | /api/v1/retailers/me | Update retailer profile |
+| POST | /api/v1/retailers | 201 Created |
+| GET | /api/v1/retailers/me | 200 OK |
+| PATCH | /api/v1/retailers/me | 200 OK |
 
-Authentication: Required.
+Authentication: Required for all three methods.
 
-Proposed retailer creation request:
+POST body:
 
 ```json
 {
@@ -220,15 +234,75 @@ Proposed retailer creation request:
 }
 ```
 
-User identity must be derived from the verified JWT.
+PATCH accepts a nonempty subset of those fields:
 
-Email must be obtained from a trusted authenticated source.
+```json
+{
+  "store_name": "Updated Retail Store",
+  "city": "Salem",
+  "pincode": "636001"
+}
+```
 
-The client must not control retailer ownership identifiers.
+| Field | Validation |
+|---|---|
+| owner_name | Trimmed 2–100 characters |
+| store_name | Trimmed 2–150 characters |
+| phone | String of 10 digits, starts with 6–9 |
+| city | Trimmed 2–100 characters |
+| pincode | String of 6 digits, first digit nonzero |
 
-Duplicate retailer profiles must be prevented.
+All five fields are required on creation. Explicit nulls, empty PATCH bodies
+and unknown fields are rejected. Pincode and phone checks validate format,
+not ownership or actual postal locality. user_id, email, id and created_at
+are not writable request parameters. Identity and email come from the
+verified JWT; email is synchronized from it when updating.
 
-Final validation rules will be defined in Module 2.
+Example successful response (illustrative UUIDs and timestamp):
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "user_id": "22222222-2222-4222-8222-222222222222",
+    "owner_name": "Example Owner",
+    "store_name": "Example Retail Store",
+    "email": "retailer@example.com",
+    "phone": "9876543210",
+    "city": "Coimbatore",
+    "pincode": "641001",
+    "created_at": "2026-12-12T08:45:31Z"
+  },
+  "message": "Retailer profile created successfully."
+}
+```
+
+Successful GET and PATCH return the same data shape, with respective
+messages "Retailer profile retrieved successfully." and
+"Retailer profile updated successfully." No profile delete/list API exists.
+
+| Error status | Code | Condition |
+|---|---|---|
+| 401 | AUTHENTICATION_REQUIRED | No applicable Bearer credentials |
+| 401 | INVALID_AUTHENTICATION_SCHEME | Wrong scheme if received by dependency |
+| 401 | INVALID_ACCESS_TOKEN | Invalid, expired or unacceptable token |
+| 404 | RETAILER_NOT_FOUND | GET/PATCH without own profile |
+| 409 | RETAILER_ALREADY_EXISTS | Duplicate profile POST |
+| 422 | VALIDATION_ERROR | Invalid input or extra fields |
+| 503 | AUTHENTICATION_UNAVAILABLE | Verification service unavailable |
+| 503 | DATABASE_UNAVAILABLE | Retailer database operation failure |
+
+GET 404 with RETAILER_NOT_FOUND is the onboarding signal. Frontend currently
+maps profile GET 404 to null; all other failures propagate. Only verified JWT
+identity scopes requests; a unique user_id protects against duplicate creation.
+Cross-user access, updates, identity spoofing and email override were tested.
+
+Implementation: backend/app/api/v1/retailers.py, backend/app/api/dependencies.py,
+backend/app/services/retailer.py, backend/app/schemas/retailer.py and
+backend/app/core/security.py.
+
+The following Modules 3–7 contracts remain proposed, subject to Lean MVP scope.
 
 ## 8. Planned Inventory APIs
 
@@ -498,15 +572,19 @@ Analytics requirements:
 - Return meaningful empty states.
 - Do not generate fake chart values.
 
-## 13. Planned Error Codes
+## 13. Business Error Codes (planned unless marked implemented)
 
 | Error Code | Meaning |
 |---|---|
-| UNAUTHORIZED | Missing or invalid authentication |
+| AUTHENTICATION_REQUIRED | Missing credentials (implemented) |
+| INVALID_ACCESS_TOKEN | Invalid token (implemented) |
+| AUTHENTICATION_UNAVAILABLE | Authentication provider unavailable (implemented) |
+| INVALID_AUTHENTICATION_SCHEME | Unsupported scheme if received (implemented) |
+| HTTP_ERROR | Generic HTTP exception (implemented) |
 | FORBIDDEN | Operation not permitted |
-| VALIDATION_ERROR | Invalid request data |
-| RETAILER_NOT_FOUND | Retailer profile missing |
-| RETAILER_ALREADY_EXISTS | Duplicate retailer profile |
+| VALIDATION_ERROR | Invalid request data (implemented) |
+| RETAILER_NOT_FOUND | Retailer profile missing (implemented) |
+| RETAILER_ALREADY_EXISTS | Duplicate retailer profile (implemented) |
 | PRODUCT_NOT_FOUND | Product unavailable |
 | DUPLICATE_SKU | SKU already exists |
 | BATCH_NOT_FOUND | Inventory batch unavailable |
@@ -517,13 +595,10 @@ Analytics requirements:
 | LISTING_NOT_FOUND | Surplus listing unavailable |
 | REQUEST_NOT_FOUND | Surplus request unavailable |
 | INVALID_STATUS_TRANSITION | Invalid workflow transition |
-| DATABASE_UNAVAILABLE | Database connection failure |
+| DATABASE_UNAVAILABLE | Database connection or operation failure (implemented) |
 | INTERNAL_ERROR | Unexpected server error |
 
-DATABASE_UNAVAILABLE is implemented in Module 1.
-
-Other error codes are proposed and must be implemented
-in their corresponding modules.
+Other codes are proposed and must be implemented and tested in their corresponding modules.
 
 ## 14. Authentication and Authorization Rules
 
@@ -581,17 +656,11 @@ Current behavior:
 - Centralized API base URL.
 - JSON response handling.
 - HTTP error handling.
-- Default 30-second request timeout.
+- Default 90-second request timeout.
 - No request caching.
 - Support for caller-supplied request options.
 
-Future improvements:
-
-- Authentication token integration.
-- Runtime response validation.
-- Standardized validation error handling.
-- Typed business API functions.
-- TanStack Query integration.
+Implemented typed retailer API functions in frontend/src/lib/retailer.ts: getRetailerProfile, createRetailerProfile and updateRetailerProfile. They attach the Bearer token. Runtime response validation, field-level error presentation improvements and TanStack Query integration remain future work.
 
 ## 17. API Contract Change Rules
 
@@ -605,27 +674,10 @@ Future improvements:
 
 ## 18. Current Verification Status
 
-Verified during Module 1:
-
-- GET /
-- GET /health
-- GET /health/db
-- GET /docs
-- GET /redoc
-- GET /openapi.json
-- Allowed-origin CORS handling
-- Disallowed-origin CORS handling
-- Unknown endpoint handling
-- Database outage handling
-- Frontend API connectivity
-- Offline detection and recovery
-
-Backend automated tests: 10 passed.
-
-All business endpoints under /api/v1 remain planned
-until implemented and verified in their respective modules.
-
----
-
-StockRescue AI
-Rescue stock. Grow smarter.
+Foundation endpoints and CORS are verified. Module 2 retailer endpoints and
+JWT validation have passed manual local real-token testing and automated
+tests. Earlier full suite: 40/40; latest full suite: 39/40 with one HTTP 503
+during test setup; targeted retry: 1/1 passed. Production Module 2 verification
+is pending. Database password rotation remains a security exception.
+No inventory, sales, intelligence, marketplace or analytics endpoint is
+implemented at this stage.

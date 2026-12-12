@@ -12,9 +12,9 @@ FastAPI application.
 flowchart TD
     A[Retailer Browser] --> B[Next.js Frontend]
     B --> C[FastAPI REST API]
-    B --> D[Supabase Auth - Planned]
+    B --> D[Supabase Auth]
     D -. JWT .-> B
-    C --> E[Business Services - Planned]
+    C --> E[Retailer Service and planned business services]
     E --> F[AI Intelligence Engine - Planned]
     C --> G[SQLAlchemy ORM]
     E --> G
@@ -40,6 +40,8 @@ flowchart TD
 | Zod | Input validation |
 | TanStack Query | Server state management |
 | Sonner | Notifications |
+| @supabase/supabase-js 2.120.0 | Authentication |
+| @supabase/ssr 0.12.7 | Cookie-based server/browser sessions |
 
 Some installed libraries will be integrated in later modules.
 
@@ -56,6 +58,7 @@ Some installed libraries will be integrated in later modules.
 | Pydantic | 2.14.4 |
 | Pydantic Settings | 2.16.4 |
 | PyJWT | 2.15.1 |
+| cryptography | 51.0.1 |
 | Pytest | 9.2.0 |
 
 Exact dependency versions are maintained in requirements.txt
@@ -84,83 +87,88 @@ Intelligence dependencies will be installed in Module 5.
 
 ## 3. Repository Structure
 
+Key tracked files (simplified, package initialization and generated files omitted):
+
 ```text
 stockrescue-ai/
+├── README.md
+├── .gitignore
 ├── frontend/
-│   ├── public/
-│   │   └── logo.svg
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── about/
-│   │   │   │   └── page.tsx
-│   │   │   ├── status/
-│   │   │   │   └── page.tsx
-│   │   │   ├── globals.css
-│   │   │   ├── icon.svg
-│   │   │   ├── layout.tsx
-│   │   │   └── page.tsx
-│   │   ├── components/
-│   │   │   ├── brand/
-│   │   │   │   └── brand-logo.tsx
-│   │   │   ├── layout/
-│   │   │   │   ├── entrance-animation.tsx
-│   │   │   │   ├── public-navbar.tsx
-│   │   │   │   └── public-footer.tsx
-│   │   │   ├── system/
-│   │   │   │   └── system-status.tsx
-│   │   │   └── ui/
-│   │   │       └── button.tsx
-│   │   └── lib/
-│   │       ├── api.ts
-│   │       └── utils.ts
-│   ├── .env.example
-│   ├── .env.local
-│   ├── components.json
+│   ├── public/logo.svg
+│   ├── next.config.ts
 │   ├── package.json
-│   └── package-lock.json
+│   ├── package-lock.json
+│   ├── .env.example
+│   └── src/
+│       ├── proxy.ts
+│       ├── app/
+│       │   ├── page.tsx
+│       │   ├── about/page.tsx
+│       │   ├── status/page.tsx
+│       │   ├── login/page.tsx
+│       │   ├── signup/page.tsx
+│       │   ├── auth/callback/route.ts
+│       │   ├── auth/verification-error/page.tsx
+│       │   ├── onboarding/page.tsx
+│       │   ├── dashboard/page.tsx
+│       │   ├── layout.tsx
+│       │   ├── globals.css
+│       │   └── icon.svg
+│       ├── components/
+│       │   ├── auth/
+│       │   │   ├── auth-layout.tsx
+│       │   │   ├── login-form.tsx
+│       │   │   ├── signup-form.tsx
+│       │   │   └── logout-button.tsx
+│       │   ├── retailer/onboarding-form.tsx
+│       │   ├── brand/brand-logo.tsx
+│       │   ├── layout/public-navbar.tsx
+│       │   ├── layout/public-footer.tsx
+│       │   ├── layout/entrance-animation.tsx
+│       │   ├── system/system-status.tsx
+│       │   └── ui/button.tsx
+│       └── lib/
+│           ├── api.ts
+│           ├── utils.ts
+│           ├── retailer.ts
+│           └── supabase/
+│               ├── client.ts
+│               ├── server.ts
+│               ├── proxy.ts
+│               └── auth.ts
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   ├── core/
-│   │   │   └── config.py
-│   │   ├── db/
-│   │   │   ├── base.py
-│   │   │   └── session.py
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   ├── intelligence/
-│   │   └── main.py
-│   ├── alembic/
-│   │   ├── versions/
-│   │   │   └── 1ae221edc41c_initialize_database_foundation.py
-│   │   ├── env.py
-│   │   └── script.py.mako
-│   ├── scripts/
-│   │   └── test_db_connection.py
-│   ├── tests/
-│   │   └── test_health.py
-│   ├── .env
-│   ├── .env.example
+│   │   ├── main.py
+│   │   ├── api/dependencies.py
+│   │   ├── api/v1/retailers.py
+│   │   ├── core/config.py
+│   │   ├── core/security.py
+│   │   ├── core/exceptions.py
+│   │   ├── db/base.py
+│   │   ├── db/session.py
+│   │   ├── models/retailer.py
+│   │   ├── schemas/retailer.py
+│   │   └── services/retailer.py
+│   ├── alembic/env.py
+│   ├── alembic/versions/
+│   │   ├── 1ae221edc41c_initialize_database_foundation.py
+│   │   └── c78f0ffcc79b_create_retailers_table.py
+│   ├── scripts/test_db_connection.py
+│   ├── tests/test_health.py
+│   ├── tests/test_authentication.py
+│   ├── tests/test_retailers.py
 │   ├── alembic.ini
+│   ├── .env.example
 │   └── requirements.txt
-├── docs/
-│   ├── PROJECT_CONTEXT.md
-│   ├── ARCHITECTURE.md
-│   ├── API_CONTRACTS.md
-│   ├── PROGRESS.md
-│   └── TEST_REPORT.md
-└── .gitignore
+└── docs/
+    ├── PROJECT_CONTEXT.md
+    ├── ARCHITECTURE.md
+    ├── API_CONTRACTS.md
+    ├── PROGRESS.md
+    └── TEST_REPORT.md
 ```
 
-This is a simplified foundation structure.
-Generated files and package initialization files are omitted.
-
-Private environment files exist locally but must not be
-included in the Git repository.
-
-README.md and render.yaml will be prepared before deployment.
+Private backend/.env and frontend/.env.local are local only and must not be committed.
 
 ## 4. Frontend Architecture
 
@@ -180,13 +188,15 @@ README.md and render.yaml will be prepared before deployment.
 | / | Public landing page |
 | /about | Platform explanation and FAQs |
 | /status | Live service connectivity |
+| /login | Email/password sign in |
+| /signup | Email/password registration |
+| /auth/callback | PKCE session exchange |
+| /auth/verification-error | Failed verification recovery navigation |
+| /onboarding | Protected retailer setup |
+| /dashboard | Protected real business profile |
 
 ### Planned Routes
 
-- /login
-- /register
-- /onboarding
-- /dashboard
 - /inventory
 - /sales
 - /insights
@@ -210,12 +220,11 @@ Responsibilities:
 - JSON request and response handling.
 - TypeScript response interfaces.
 - HTTP error handling.
-- Default 30-second request timeout.
+- Default 90-second request timeout (increased for Render cold starts in Module 1).
 - Fresh requests without caching.
 - Reusable health endpoint functions.
 
-Authentication headers and runtime validation will be
-integrated in future modules.
+frontend/src/lib/retailer.ts adds typed requests for the three retailer endpoints with Authorization: Bearer ACCESS_TOKEN. Runtime response schema validation is still pending.
 
 ### Design System
 
@@ -243,14 +252,15 @@ Responsible for:
 - Response formatting.
 - HTTP status codes.
 
-Business endpoints will use the /api/v1 prefix.
+Business endpoints use the configurable /api/v1 prefix. The retailer router is registered in app/main.py. app/core/exceptions.py normalizes HTTP and validation exceptions.
 
 ### Service Layer
 
 Responsible for:
 
+- Retailer profile create/read/update, unique-user enforcement, and rollback on SQLAlchemy errors (implemented).
 - Business rules.
-- Inventory management.
+- Inventory management (planned).
 - Sales transactions.
 - Stock movement operations.
 - Surplus marketplace operations.
@@ -311,25 +321,30 @@ Business services must explicitly manage transaction commits.
 
 Pool capacity must be reviewed before scaling the backend.
 
-## 7. Database Schema — Planned
+## 7. Database Schema — Retailers implemented; other tables planned
 
-The following tables are approved for future implementation.
+Only retailers has been created in Module 2. The remaining schema definitions below preserve the approved future design and are not implemented yet.
 
-No business tables have been created during Module 1.
+### 7.1 retailers — implemented
 
-### 7.1 retailers
+| Column | Type / constraint |
+|---|---|
+| id | UUID primary key, generated by SQLAlchemy |
+| user_id | UUID unique NOT NULL |
+| owner_name | VARCHAR(100) NOT NULL |
+| store_name | VARCHAR(150) NOT NULL |
+| email | VARCHAR(254) NOT NULL |
+| phone | VARCHAR(10) NOT NULL, check ^[6-9][0-9]{9}$ |
+| city | VARCHAR(100) NOT NULL |
+| pincode | VARCHAR(6) NOT NULL, check ^[1-9][0-9]{5}$ |
+| created_at | TIMESTAMPTZ NOT NULL, default now() |
 
-- id: UUID primary key
-- user_id: UUID, unique
-- owner_name
-- store_name
-- email
-- phone
-- city
-- pincode
-- created_at
-
-Purpose: Store retailer identity and business information.
+Purpose: Store one retailer profile per verified Supabase user. user_id is
+a logical reference to the auth account, not a cross-schema foreign key.
+SQLAlchemy model: backend/app/models/retailer.py.
+RLS enabled; no public policies; privileges revoked from PUBLIC, anon,
+authenticated and service_role. The privileged backend still enforces
+ownership explicitly. Migration: c78f0ffcc79b.
 
 ### 7.2 products
 
@@ -458,9 +473,9 @@ erDiagram
 These rules must be implemented and tested in the relevant
 business modules.
 
-## 10. Authentication Architecture — Planned
+## 10. Authentication Architecture — Implemented locally
 
-Authentication will be implemented in Module 2.
+Module 2 uses Supabase Auth email/password registration, confirmation and login.
 
 ```mermaid
 sequenceDiagram
@@ -492,10 +507,32 @@ Security requirements:
 - Protect business tables against direct unauthorized access.
 - Configure database grants and row-level security as needed.
 
-The backend database connection currently uses a privileged
-PostgreSQL account. Application-level authorization and
-database access restrictions are mandatory before exposing
-business operations.
+Implementation details:
+
+- Supabase browser/server clients use the publishable key and SSR cookies.
+- /auth/callback exchanges a PKCE code for a session; fixed dashboard destination
+  avoids arbitrary redirect targets. Local and production callback URLs configured.
+- src/proxy.ts refreshes/verifies sessions for /login, /signup, /onboarding and
+  /dashboard (including descendants); unauthenticated users cannot enter protected
+  routes. Server guards independently call getUser and getSession and check IDs.
+- API verifies ES256 using the configured JWKS, cached for 300 seconds, with
+  10-second JWKS timeout. Verify signature, algorithm, kid, issuer, audience,
+  exp, iat, optional nbf, role authenticated, non-anonymous status, UUID subject
+  and usable email. CurrentUser is the reusable FastAPI dependency.
+- getRetailerContext resolves own profile. requireRetailerProfile redirects a
+  missing profile to onboarding; requireNewRetailer redirects existing profiles
+  to dashboard. A backend 401 leads to the verification-error page; other backend
+  errors propagate. Improve recovery handling before final release.
+- Onboarding posts only validated business fields, with identity/email derived
+  from verified token. Logout clears the local Supabase session.
+- Dashboard/onboarding render on demand. Cache Components and partialPrefetching
+  are disabled/removed for MVP stability after a Date.now prerendering issue.
+- Public navbar observes local Supabase auth state for display only; server and
+  backend guards enforce security.
+
+The backend uses a privileged DB account that can bypass RLS. All future queries
+must enforce retailer isolation; frontend controls alone are not authorization.
+Local JWT verification is not immediate session revocation detection.
 
 ## 11. Intelligence Architecture — Planned
 
@@ -602,9 +639,10 @@ Current baseline revision:
 
 Current database revision:
 
-1ae221edc41c (head)
+c78f0ffcc79b (head)
 
-The baseline migration initializes migration tracking only.
+The baseline initializes migration tracking; c78f0ffcc79b creates retailers, adds checks/uniqueness, enables RLS and revokes direct API privileges.
+Alembic env.py imports registered models and filters reflected unmanaged tables from autogeneration. Review generated SQL before applying it.
 
 Alembic loads DATABASE_URL from the backend configuration.
 
@@ -624,7 +662,7 @@ Never blindly apply autogenerated migrations against Supabase.
 Restrict migration scope to application-owned objects and
 avoid modifying Supabase-managed tables or schemas.
 
-## 14. Deployment Architecture — Planned
+## 14. Deployment Architecture — Foundation deployed; Module 2 update pending
 
 ```mermaid
 flowchart LR
@@ -633,6 +671,13 @@ flowchart LR
     V --> A[Supabase Authentication]
     R --> P[Supabase PostgreSQL]
 ```
+
+Existing deployed endpoints (Module 1):
+
+- https://stockrescue-ai.vercel.app/ (Vercel Hobby)
+- https://stockrescue-ai-backend.onrender.com/ (Render Free)
+- Branch: main. Explicit production CORS origin: https://stockrescue-ai.vercel.app.
+- Shared Supabase PostgreSQL. Module 2 schema already migrated and verified locally; updated code deployment pending.
 
 Deployment requirements:
 
@@ -675,47 +720,40 @@ Continuous polling is intentionally disabled.
 If the backend is unavailable, database status cannot be
 independently determined by the frontend.
 
-## 16. Verified Foundation
+## 16. Verified implementation
 
-- Frontend production build successful.
-- ESLint and TypeScript checks successful.
-- PostgreSQL connectivity verified.
-- SQLAlchemy session verified.
-- Alembic baseline migration applied.
-- Ten backend automated tests passed.
-- Frontend-to-backend communication verified.
-- Backend-to-database communication verified.
-- Offline detection and recovery verified.
+- Module 1 health, public site, service connectivity, deployment and recovery.
+- Module 2 real JWT authentication and three retailer endpoints; manual API checks
+  10/10 passed, including separate users and identity spoofing rejection.
+- Retailer database migration head c78f0ffcc79b. RLS and role read/write restrictions verified.
+- Login, signup, email delivery, onboarding persistence, dashboard, logout and
+  public navigation tested locally with developer confirmations.
+- Earlier backend suite 40/40 passed; latest suite 39/40 with intermittent 503
+  during test setup; failed test passed on retry.
+- TypeScript, ESLint and frontend production build passed (12/12 static pages,
+  authenticated pages dynamic). Production Module 2 deployment remains unverified.
 
 ## 17. Known Limitations and Pending Work
 
-- Business models and tables are not implemented yet.
-- Authentication and retailer isolation are pending.
-- JWT signing-key configuration requires verification.
-- Intelligence algorithms are planned, not implemented.
-- Public deployment is pending.
-- System Status navigation integration is pending.
-- API response runtime schema validation is pending.
-- Starlette TestClient reports an httpx deprecation warning.
-- ESLint 9 is retained for dependency compatibility.
-- Database region is Sydney rather than an India region.
-- Database connection capacity requires deployment review.
-- Public database health endpoint abuse protection should
-  be reviewed before final production release.
+- An earlier database password exposure remains unresolved: password rotation
+  was explicitly deferred. Use synthetic test data only until the password is
+  rotated, local and hosted configuration is updated, and connectivity is retested.
+- The privileged backend PostgreSQL account can bypass RLS; every business
+  operation must scope authorization to the verified retailer and enforce ownership.
+- Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
+  retailers table; RLS is enabled. The same four privileges were verified as
+  denied for the alembic_version table for anon, authenticated and service_role;
+  migration metadata RLS is not enabled.
+- Local JWT validation cannot immediately detect revoked sessions before token
+  expiration. Do not describe the application as fully security-audited.
+- Production Module 2 authentication, email delivery, retailer access and logout
+  must be verified after deployment.
 
----
-
-StockRescue AI
-Rescue stock. Grow smarter.
-## Module 1 - Deployed Architecture
-
-- Frontend: Vercel Hobby, Next.js.
-- Backend: Render Free, FastAPI, Python 3.11.9.
-- Database: Supabase PostgreSQL, Sydney.
-- Deployment branch: main.
-- Backend health endpoint: /health.
-- Database health endpoint: /health/db.
-- API timeout: 90 seconds.
-- Alembic baseline: 1ae221edc41c.
-- Production CORS origin: https://stockrescue-ai.vercel.app.
-- Local development origins retained.
+- Product, inventory, sales, intelligence, marketplace and analytics modules are not implemented.
+- Profile edit UI and dedicated email resend flow are not implemented.
+- Runtime API response schema validation and recovery UI remain pending.
+- Starlette TestClient deprecation warning; ESLint 9 retained for compatibility.
+- Sydney database latency and free-tier cold starts may affect reliability.
+- Database pool capacity and public health endpoint abuse protection need review.
+- The latest intermittent HTTP 503 is not root-caused.
+- Complete Module 2 deployment, smoke tests and handoff before Module 3.

@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Supabase-Cloud-3ECF8E" alt="Supabase">
   <img src="https://img.shields.io/badge/TypeScript-Language-3178C6" alt="TypeScript">
   <img src="https://img.shields.io/badge/Python-3.11-3776AB" alt="Python">
-  <img src="https://img.shields.io/badge/Foundation_Tests-10_Passed-success" alt="Tests">
+  <img src="https://img.shields.io/badge/Backend-40_Tests-blue" alt="Backend test suite">
   <img src="https://img.shields.io/badge/Status-In_Development-orange" alt="Status">
 </p>
 
@@ -29,7 +29,7 @@ StockRescue AI is an intelligent retail management platform
 designed to help local businesses reduce inventory waste,
 manage stock efficiently, and make informed business decisions.
 
-The platform combines inventory management, sales tracking,
+The planned full platform combines inventory management, sales tracking,
 expiry risk analysis, demand forecasting, smart discounts,
 restocking recommendations, surplus stock matching, and
 business analytics.
@@ -73,15 +73,17 @@ informed decisions earlier.
 | Restocking Intelligence | Recommend appropriate reorder quantities | Planned |
 | Surplus Marketplace | Connect retailers with surplus stock opportunities | Planned |
 | Business Analytics | Understand actual business performance | Planned |
-| Authentication | Secure retailer accounts and data isolation | Planned |
+| Authentication | Real Supabase registration, login, email confirmation, logout and protected sessions | Implemented locally |
+| Retailer Onboarding | Database-backed store profile creation, retrieval and update API | Verified locally |
+| Retailer Dashboard | Authenticated workspace displaying real retailer details | Verified locally |
 | Public Website | Responsive Home and About pages | Implemented |
 | System Status | Actual backend and database connectivity | Verified |
 
-Business features will be implemented progressively.
+Inventory, sales, intelligence, marketplace and analytics remain planned. Module 2 production deployment is pending.
 
 ## How It Works
 
-The planned retailer workflow is:
+The current and planned retailer workflow is (steps 1–2 are implemented locally; steps 3–8 are planned):
 
 1. Create a retailer account.
 2. Complete business profile setup.
@@ -98,8 +100,8 @@ The planned retailer workflow is:
 flowchart TD
     U[Retailer] --> F[Next.js Frontend]
     F --> B[FastAPI Backend]
-    F --> A[Supabase Auth - Planned]
-    B --> S[Business Services - Planned]
+    F --> A[Supabase Auth]
+    B --> S[Retailer Service and planned business services]
     S --> I[AI Intelligence - Planned]
     B --> O[SQLAlchemy ORM]
     S --> O
@@ -142,8 +144,8 @@ with independently hosted frontend, backend, and database.
 ### Database and Authentication
 
 - Supabase PostgreSQL
-- Supabase Auth — planned
-- JWT-based authorization — planned
+- Supabase Auth with @supabase/supabase-js 2.120.0 and @supabase/ssr 0.12.7
+- ES256 JWT verification using Supabase JWKS; backend retailer authorization
 
 ### AI and Intelligence — Planned
 
@@ -157,10 +159,10 @@ with independently hosted frontend, backend, and database.
 
 | Component | Provider | Status |
 |---|---|---|
-| Frontend | Vercel | Pending |
-| Backend | Render | Pending |
+| Frontend | Vercel | Foundation deployed; Module 2 redeployment pending |
+| Backend | Render | Foundation deployed; Module 2 redeployment pending |
 | Database | Supabase | Connected |
-| Version Control | GitHub | Publication pending |
+| Version Control | GitHub | Foundation pushed; Module 2 commit/push pending |
 
 ## User Interface
 
@@ -232,8 +234,7 @@ stockrescue-ai/
 
 ### 1. Clone the Repository
 
-After the public repository is available, clone it using
-the URL provided by GitHub.
+Clone the existing public repository using its GitHub URL.
 
 Open the cloned stockrescue-ai directory in Visual Studio Code.
 
@@ -293,8 +294,9 @@ python -m alembic upgrade head
 python -m alembic current
 ```
 
-The current foundation migration initializes migration
-tracking. Business tables will be added in future modules.
+The foundation revision is `1ae221edc41c`. The current head is
+`c78f0ffcc79b`, creating the retailers table and access restrictions.
+Review migrations before applying them to an existing database.
 
 ### 6. Start the Backend
 
@@ -353,9 +355,15 @@ http://localhost:3000
 | / | Public landing page |
 | /about | Project explanation and FAQs |
 | /status | Live system connectivity |
+| /login | Email/password login |
+| /signup | Email/password registration |
+| /auth/callback | PKCE verification code exchange |
+| /auth/verification-error | Verification failure and navigation |
+| /onboarding | Protected retailer setup |
+| /dashboard | Protected retailer workspace |
 
-Authentication and business dashboard routes will be
-added in subsequent modules.
+Authenticated users with no retailer profile are redirected to onboarding;
+existing retailers go to the dashboard. Guests are redirected to login.
 
 ## Available API Endpoints
 
@@ -368,7 +376,14 @@ added in subsequent modules.
 | GET | /redoc | ReDoc documentation |
 | GET | /openapi.json | OpenAPI schema |
 
-Future business endpoints will use the /api/v1 prefix.
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/v1/retailers | Create own retailer profile |
+| GET | /api/v1/retailers/me | Read own profile |
+| PATCH | /api/v1/retailers/me | Update own profile |
+
+All retailer endpoints require a verified Supabase Bearer access token.
+Other business endpoints are planned.
 
 ## Testing
 
@@ -378,24 +393,28 @@ From the backend directory with the virtual
 environment activated:
 
 ```powershell
-python -m pytest tests/ -v
+python -m pytest -q
 ```
 
-A valid database connection is required for the
-database integration test.
+A valid PostgreSQL connection and the current migrations are required for the real database integration tests. Use a test environment and synthetic data. Retailer tests use savepoints and roll back an outer transaction.
 
-Latest verified result:
-
-- 10 tests passed.
-- 0 tests failed.
-- 1 non-blocking dependency deprecation warning.
+- Earlier complete backend run: 40 passed, 0 failed, 1 warning in 62.76 seconds.
+- Latest complete backend run: 39 passed, 1 failed, 1 warning in 7752.16 seconds.
+- Failure: `test_null_update_rejected` received HTTP 503 during profile creation,
+  before the null-validation assertion; underlying database cause not confirmed.
+- Targeted retry of the failed test: 1 passed, 1 warning in 10.44 seconds.
+- Latest frontend: TypeScript, ESLint and production build passed; 12/12 static
+  pages generated. Dashboard/onboarding/callback are dynamic routes.
+- Manual retailer API checks: 10/10 passed, including real Supabase JWTs and two
+  separate synthetic retailer profiles.
+- Automated retailer test-record cleanup: zero leftover records, developer confirmed.
 
 ### Frontend Checks
 
 From the frontend directory:
 
 ```powershell
-npx eslint .
+npm run lint
 
 npx tsc --noEmit
 
@@ -427,33 +446,47 @@ Database availability is checked through the backend.
 
 ## Security Principles
 
-- Private environment files are excluded from Git.
-- Database credentials remain server-side.
-- Frontend uses public configuration only.
-- CORS restricts permitted browser origins.
-- Database errors do not expose internal exception details.
-- JWT verification will protect business endpoints.
-- Retailer-specific authorization will isolate business data.
-- Critical inventory operations will use database transactions.
-- Expired inventory sales and overselling will be prevented.
+- Private environment files are excluded from Git; review staged files before pushing.
+- Supabase publishable frontend key only; never expose private credentials.
+- Backend JWT verification, ownership checks and validation protect retailer APIs.
+- CORS is not a substitute for authorization. Future stock operations must be atomic,
+  reject expired stock and prevent overselling.
 
-Authentication and business-level security are planned
-and are not yet implemented in the foundation.
+- An earlier database password exposure remains unresolved: password rotation
+  was explicitly deferred. Use synthetic test data only until the password is
+  rotated, local and hosted configuration is updated, and connectivity is retested.
+- The privileged backend PostgreSQL account can bypass RLS; every business
+  operation must scope authorization to the verified retailer and enforce ownership.
+- Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
+  retailers table; RLS is enabled. The same four privileges were verified as
+  denied for the alembic_version table for anon, authenticated and service_role;
+  migration metadata RLS is not enabled.
+- Local JWT validation cannot immediately detect revoked sessions before token
+  expiration. Do not describe the application as fully security-audited.
+- Production Module 2 authentication, email delivery, retailer access and logout
+  must be verified after deployment.
 
 ## Development Roadmap
 
-| Module | Description | Status |
+| Module | Description | Status / priority |
 |---|---|---|
 | 0 | Project Planning | Completed |
-| 1 | Project Foundation | In Progress |
-| 2 | Authentication & Retailer Management | Pending |
-| 3 | Inventory Management | Pending |
-| 4 | Sales Management | Pending |
-| 5 | AI Intelligence Engine | Pending |
-| 6 | Surplus Marketplace | Pending |
-| 7 | Dashboard & Analytics | Pending |
-| 8 | Testing, Security & Deployment | Pending |
-| 9 | Documentation & Final Submission | Pending |
+| 1 | Project Foundation | Deployed and approved with documented security exception |
+| 2 | Authentication & Retailer Onboarding | Local functionality verified; documentation, push and production verification pending |
+| 3 | Inventory Management | Next; essential |
+| 4 | Sales Management | Essential |
+| 5 | AI Intelligence Engine | Essential lean implementation |
+| 6 | Surplus Marketplace | Optional / scope-dependent |
+| 7 | Dashboard & Analytics | Essential basic integration; advanced analytics optional |
+| 8 | Testing, Security & Deployment | Essential |
+| 9 | Documentation & Final Submission | Essential |
+
+The original approximately 29.5-hour estimate is historical, not a fixed schedule.
+Use the approved flexible priority-based Lean MVP approach: complete the next
+valuable working feature, test it, and preserve submission time for deployment,
+documentation, demo video, presentation, breaks and sleep. Do not enforce rigid
+hour-by-hour deadlines. Defer optional functions rather than deliver dummy or
+broken features.
 
 ## Project Documentation
 
@@ -465,40 +498,23 @@ and are not yet implemented in the foundation.
 
 ## Current Development Status
 
-The local project foundation is operational.
-
-Verified:
-
-- Responsive public website.
-- Custom branding and design system.
-- FastAPI backend.
-- Actual Supabase PostgreSQL connectivity.
-- SQLAlchemy database sessions.
-- Alembic baseline migration.
-- Backend health endpoints.
-- Frontend-backend-database integration.
-- Offline detection and recovery.
-- Ten passing backend tests.
-- Successful frontend production build.
-
-Pending:
-
-- Public repository publication.
-- Public frontend and backend deployment.
-- Authentication and retailer management.
-- Inventory and sales functionality.
-- Intelligence and recommendation services.
-- Surplus marketplace.
-- Business analytics.
-- Final security and production verification.
+As of 12 December 2026, Module 1 is deployed and approved. Module 2 is locally
+functional with verified authentication, onboarding, protected retailer workspace
+and real retailer APIs. The production build passed; the latest full backend
+regression had one intermittent database failure and its targeted retry passed.
+Module 2 documentation, Git commit/push and production verification remain pending.
+The existing public URLs below currently refer to the Module 1 deployment until
+the updated version is deployed and checked.
 
 ## Live Demo
 
-Public application URL: Pending deployment.
+- Frontend: https://stockrescue-ai.vercel.app/
+- Backend: https://stockrescue-ai-backend.onrender.com/
+- System Status: https://stockrescue-ai.vercel.app/status
+- API Docs: https://stockrescue-ai-backend.onrender.com/docs
 
-Public backend URL: Pending deployment.
-
-Demo video: Pending final submission.
+Module 1 deployment was confirmed by the developer on 12 December 2026.
+Module 2 live verification and the final demo video remain pending.
 
 ## Hackathon
 
@@ -524,10 +540,3 @@ and support more sustainable local businesses.
   <strong>StockRescue AI</strong><br>
   Rescue stock. Grow smarter.
 </p>
-## Module 1 - Live Deployment Update
-
-- Frontend: https://stockrescue-ai.vercel.app/
-- Backend: https://stockrescue-ai-backend.onrender.com/
-- System Status: https://stockrescue-ai.vercel.app/status
-- API Docs: https://stockrescue-ai-backend.onrender.com/docs
-- Foundation deployed and production tests confirmed on 12 December 2026.

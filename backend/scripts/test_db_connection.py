@@ -1,10 +1,11 @@
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app.core.config import settings
 
 
-def test_connection():
+def check_connection() -> bool:
     if not settings.DATABASE_URL:
         print("FAILED: Database URL is not configured.")
         return False
@@ -35,6 +36,10 @@ def test_connection():
             version = connection.execute(
                 text("SHOW server_version")
             ).scalar_one()
+
+            if result != 1:
+                print("Database connection: FAILED")
+                return False
 
             print("Database connection: SUCCESS")
             print(f"Connection test: {result}")
@@ -68,5 +73,9 @@ def test_connection():
             engine.dispose()
 
 
+def test_connection():
+    assert check_connection(), "Database connection test failed."
+
+
 if __name__ == "__main__":
-    raise SystemExit(0 if test_connection() else 1)
+    raise SystemExit(0 if check_connection() else 1)

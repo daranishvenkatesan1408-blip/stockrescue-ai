@@ -8,7 +8,7 @@
 - Theme: Local Business & Commerce
 - Target Users: Small and medium local retailers
 - Project Type: AI-assisted retail inventory management platform
-- Development Status: Module 1 — Project Foundation
+- Development Status: Module 2 — Local authentication and retailer onboarding verified; documentation and deployment pending
 
 ## 2. Problem Statement
 
@@ -47,7 +47,9 @@ actual inventory and sales data.
 - Provide actionable business insights.
 - Deliver a simple and accessible retail management experience.
 
-## 5. Core Features
+## 5. Core Features (approved product vision; inventory onward remains planned)
+
+Implemented locally in Module 2: email/password registration and login, email verification callback, cookie-based session refresh, retailer profile onboarding, own-profile APIs, protected dashboard, and authentication-aware navigation.
 
 ### 5.1 Inventory Management
 
@@ -173,8 +175,7 @@ Intelligence dependencies will be installed during Module 5.
 - Version Control: Git and GitHub
 - Development Environment: Visual Studio Code
 
-Deployment providers are planned and must be verified before
-production deployment.
+Module 1 deployment on these providers is verified by developer confirmation. Module 2 redeployment and production authentication verification are pending.
 
 ## 7. System Architecture
 
@@ -270,7 +271,8 @@ Rescue stock. Grow smarter.
 
 ### Authenticated Pages
 
-- Dashboard
+- Retailer onboarding (implemented locally)
+- Dashboard (retailer profile implemented locally; analytics planned)
 - Inventory
 - Sales
 - AI Insights
@@ -303,23 +305,25 @@ requiring external explanations.
 
 ## 11. Development Roadmap
 
-| Module | Description | Planned Hours |
-|---|---|---:|
-| 0 | Project Planning | Completed before development |
-| 1 | Project Foundation | 2 |
-| 2 | Authentication & Retailer Management | 2.5 |
-| 3 | Inventory Management | 4 |
-| 4 | Sales Management | 3 |
-| 5 | AI Intelligence Engine | 5 |
-| 6 | Surplus Marketplace | 3 |
-| 7 | Dashboard, Analytics & UI Integration | 3.5 |
-| 8 | Testing, Security & Deployment | 3.5 |
-| 9 | Documentation & Final Submission | 3 |
+| Module | Description | Status / priority |
+|---|---|---|
+| 0 | Project Planning | Completed |
+| 1 | Project Foundation | Deployed and approved with documented security exception |
+| 2 | Authentication & Retailer Onboarding | Local functionality verified; documentation, push and production verification pending |
+| 3 | Inventory Management | Next; essential |
+| 4 | Sales Management | Essential |
+| 5 | AI Intelligence Engine | Essential lean implementation |
+| 6 | Surplus Marketplace | Optional / scope-dependent |
+| 7 | Dashboard & Analytics | Essential basic integration; advanced analytics optional |
+| 8 | Testing, Security & Deployment | Essential |
+| 9 | Documentation & Final Submission | Essential |
 
-Planned development effort: 29.5 hours.
-
-Actual progress and time estimates must be updated
-throughout development.
+The original approximately 29.5-hour estimate is historical, not a fixed schedule.
+Use the approved flexible priority-based Lean MVP approach: complete the next
+valuable working feature, test it, and preserve submission time for deployment,
+documentation, demo video, presentation, breaks and sleep. Do not enforce rigid
+hour-by-hour deadlines. Defer optional functions rather than deliver dummy or
+broken features.
 
 ## 12. Development Rules
 
@@ -362,7 +366,7 @@ ONE CHAT = ONE MODULE.
 ### Security Rules
 
 - Never commit private environment files.
-- Never expose database passwords.
+- Never expose database passwords. An earlier exposure is a documented open security exception; rotate before real retailer data is introduced.
 - Never expose Supabase secret or service-role keys.
 - Use publishable keys only where appropriate.
 - Verify authentication tokens on the backend.
@@ -409,6 +413,8 @@ for the official rules.
 
 ## 14. MVP Scope Control
 
+Prioritize core inventory, safe sales, explainable expiry risk/demand forecasts and actionable recommendations, with basic actual-data analytics. Surplus marketplace and advanced features are optional if time allows.
+
 Prioritize:
 
 - A fully working application.
@@ -431,45 +437,63 @@ Outside the initial MVP scope:
 - Native mobile applications.
 - Unnecessary microservice architecture.
 
-## 15. Current Foundation Status
+## 15. Current Implementation Status
 
-Verified:
+Updated 12 December 2026 (before Module 2 Git push and redeployment).
 
-- Next.js frontend initialized.
-- Soft Aurora Glass design implemented.
-- Project branding and entrance animation implemented.
-- Home and About pages implemented.
-- FastAPI backend initialized.
-- Environment configuration established.
-- Supabase PostgreSQL 17.12 connected.
-- SQLAlchemy database session verified.
-- Alembic baseline migration applied.
-- Current migration revision: 1ae221edc41c.
-- Backend automated tests: 10 passed.
-- Frontend lint and TypeScript checks passed.
-- Frontend production build passed.
-- Live frontend-backend-database connectivity verified.
-- Offline detection and recovery verified.
+- Module 0 planning completed. Module 1 foundation deployed and approved.
+- Foundation commits: e56a462 (initialize), 602941b (API timeout), e37e8f0 (final documentation); main/origin/main matched e37e8f0 at Module 2 entry.
+- Existing live frontend: https://stockrescue-ai.vercel.app/
+- Existing live backend: https://stockrescue-ai-backend.onrender.com/
+- Database: Supabase PostgreSQL, Sydney, session pooler, SSL required.
+- Current migration: c78f0ffcc79b (head), following baseline 1ae221edc41c.
+- Module 2: Supabase Email Auth, ES256 JWKS verification, centralized API errors,
+  validated own-profile create/read/update, retailer table RLS and restricted API
+  roles, real onboarding, login/signup, callback, browser/server clients, proxy,
+  server-side checks, dynamic protected pages and logout implemented locally.
+- The dashboard shows actual retailer profile data, not inventory or finance stats.
+- Auth routes: /login, /signup, /auth/callback, /auth/verification-error,
+  /onboarding and /dashboard. Public Home, About and Status remain available.
+- Profile editing exists at API level; no frontend edit UI yet.
+- Cache Components disabled and partialPrefetching removed to resolve prerendering
+  issues; current frontend production build succeeds.
 
-Pending:
+### Verification
 
-- Complete project documentation.
-- Public GitHub repository and initial commit.
-- Vercel and Render deployment.
-- Public deployment verification.
-- System Status navigation integration.
-- Final verification of outstanding local checks.
+- Earlier complete backend run: 40 passed, 0 failed, 1 warning in 62.76 seconds.
+- Latest complete backend run: 39 passed, 1 failed, 1 warning in 7752.16 seconds.
+- Failure: `test_null_update_rejected` received HTTP 503 during profile creation,
+  before the null-validation assertion; underlying database cause not confirmed.
+- Targeted retry of the failed test: 1 passed, 1 warning in 10.44 seconds.
+- Latest frontend: TypeScript, ESLint and production build passed; 12/12 static
+  pages generated. Dashboard/onboarding/callback are dynamic routes.
+- Manual retailer API checks: 10/10 passed, including real Supabase JWTs and two
+  separate synthetic retailer profiles.
+- Automated retailer test-record cleanup: zero leftover records, developer confirmed.
 
-Known limitations:
+### Outstanding security and production limitations
 
-- Starlette TestClient httpx deprecation warning.
-- ESLint 9 retained for dependency compatibility.
-- Supabase project hosted in Sydney.
-- Database baseline contains migration tracking only.
-- Business tables and authentication are not implemented yet.
-- System Status reports database availability through the
-  backend, not through an independent database connection.
-- Original Module 1 time allocation has been exceeded.
+- An earlier database password exposure remains unresolved: password rotation
+  was explicitly deferred. Use synthetic test data only until the password is
+  rotated, local and hosted configuration is updated, and connectivity is retested.
+- The privileged backend PostgreSQL account can bypass RLS; every business
+  operation must scope authorization to the verified retailer and enforce ownership.
+- Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
+  retailers table; RLS is enabled. The same four privileges were verified as
+  denied for the alembic_version table for anon, authenticated and service_role;
+  migration metadata RLS is not enabled.
+- Local JWT validation cannot immediately detect revoked sessions before token
+  expiration. Do not describe the application as fully security-audited.
+- Production Module 2 authentication, email delivery, retailer access and logout
+  must be verified after deployment.
+
+- Starlette TestClient deprecation warning remains; keep dependencies stable during MVP.
+- Swagger error responses are not fully documented; backend error recovery UI,
+  comprehensive accessibility testing and final security review remain pending.
+- Production free-tier cold starts and intermittent database latency remain risks.
+- Module 2 is not yet formally complete. Finish Step 14 docs and Git push, Step 15
+  redeploy and verify, then obtain explicit approval and prepare a Module 3 handoff
+  for a new chat.
 
 ## 16. Project Success Criteria
 
@@ -490,8 +514,3 @@ All completed functionality must be tested and documented.
 
 StockRescue AI
 Rescue stock. Grow smarter.
-## Current Project Context - Module 1 Deployment
-
-Updated: 12 December 2026.
-
-Foundation deployed and production tests confirmed by developer. Next module: Authentication and Retailer Onboarding. Preserve approved UI, real backend integration, one chat per module and complete updated coding files. Documentation append exception applies only to Module 1. Database password rotation and final security testing remain pending. Hackathon deadline: 13 December 2026, 6 PM IST.

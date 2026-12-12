@@ -1,12 +1,19 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
 
+from app.api.v1.retailers import router as retailer_router
 from app.core.config import settings
+from app.core.exceptions import (
+    http_exception_handler,
+    validation_exception_handler,
+)
 from app.db.session import engine
 
 
@@ -23,6 +30,17 @@ app = FastAPI(
     version=settings.APP_VERSION,
     docs_url="/docs",
     redoc_url="/redoc",
+)
+
+
+app.add_exception_handler(
+    HTTPException,
+    http_exception_handler,
+)
+
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler,
 )
 
 
@@ -43,6 +61,12 @@ app.add_middleware(
         "Content-Type",
         "Accept",
     ],
+)
+
+
+app.include_router(
+    retailer_router,
+    prefix=settings.API_V1_PREFIX,
 )
 
 

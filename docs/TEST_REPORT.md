@@ -2,14 +2,15 @@
 
 ## 1. Report Information
 
-- Project: StockRescue AI
-- Hackathon: Rack It Up 2026
-- Module: Module 1 — Project Foundation
-- Test Date: December 11, 2026
-- Application Version: 0.1.0
-- Test Environment: Local Development
-- Current Result: Local Foundation Tests Passed
-- Production Verification: Pending
+- Project: StockRescue AI — Rack It Up 2026.
+- Application version: 0.1.0.
+- Updated: 12 December 2026.
+- Scope: historical Module 1 foundation tests plus Module 2 local tests.
+- Current assessment: local Module 2 functionality verified; latest complete
+  backend regression 39/40, isolated retry passed. Production Module 2 pending.
+
+The following Sections 2–8 preserve the original Module 1 test evidence from
+11–12 December 2026. They are historical, not the current Module 2 status.
 
 ## 2. Testing Objectives
 
@@ -144,7 +145,7 @@ backend/alembic/versions/1ae221edc41c_initialize_database_foundation.py
 
 The baseline migration initializes migration tracking only.
 
-Business database tables have not been created yet.
+At the Module 1 test date, business database tables had not been created.
 
 ## 6. Frontend Testing
 
@@ -277,119 +278,167 @@ Expected:
 
 Result: PASS.
 
-## 9. Environment and Security Verification
+## 9. Module 2 — Automated Backend Testing
 
-| Test ID | Test Case | Result |
+Commands (from backend directory, activated .venv):
+
+```powershell
+python -m scripts.test_db_connection
+python -m pytest tests/test_authentication.py -v
+python -m pytest tests/test_retailers.py -v
+python -m pytest -q
+```
+
+| Suite | Cases | Coverage |
+|---|---:|---|
+| scripts/test_db_connection.py | 1 | Actual PostgreSQL connectivity, assertion on failure |
+| tests/test_health.py | 10 | Foundation, CORS, health and docs |
+| tests/test_authentication.py | 11 | Signed tokens and authentication error handling |
+| tests/test_retailers.py | 18 | Real DB CRUD, validation and user isolation |
+| Total | 40 | Full backend suite |
+
+| Run | Result | Time |
 |---|---|---|
-| SEC-001 | Backend environment variables loaded | PASS |
-| SEC-002 | Frontend environment variables loaded | PASS |
-| SEC-003 | Supabase publishable key format | PASS |
-| SEC-004 | Private backend environment ignored | PASS |
-| SEC-005 | Private frontend environment ignored | PASS |
-| SEC-006 | Environment templates available for Git | PASS |
-| SEC-007 | Allowed CORS origin | PASS |
-| SEC-008 | Disallowed CORS origin | PASS |
-| SEC-009 | Generic database error response | PASS |
-| SEC-010 | Final staged-file secret inspection | Pending |
-| SEC-011 | JWT signature and claims verification | Not implemented |
-| SEC-012 | Retailer-specific data isolation | Not implemented |
-| SEC-013 | Business table security policies | Not implemented |
-| SEC-014 | Production CORS configuration | Pending |
+| Existing suite after JWT changes and DB assertion correction | 22 passed, 1 warning | 17.02 s |
+| Retailer integration suite | 18 passed, 1 warning | 42.27 s |
+| Earlier full suite | 40 passed, 1 warning | 62.76 s |
+| Latest full suite | 39 passed, 1 failed, 1 warning | 7752.16 s (2:09:12) |
+| Isolated failed-test retry | 1 passed, 1 warning | 10.44 s |
 
-Module 1 security verification covers foundation
-configuration only.
+Latest failed test: test_null_update_rejected. During prerequisite retailer
+profile creation POST returned 503 DATABASE_UNAVAILABLE rather than 201.
+The validation assertion was not reached. The same test passed on retry:
 
-The application must not be considered fully secured
-until authentication, authorization, and business data
-protection have been implemented and tested.
+```powershell
+python -m pytest tests/test_retailers.py::test_null_update_rejected -v -s
+```
 
-## 10. Resolved Defects
+Root cause not confirmed; intermittent DB/network/transaction issue is possible.
+No assertion was removed or skipped. Do not claim a newly clean full-suite pass.
 
-| Defect | Description | Resolution | Status |
-|---|---|---|---|
-| DEF-001 | ESLint dependency conflict | Pinned compatible ESLint version | Resolved |
-| DEF-002 | shadcn initialization failure | Verified and cleared temporary npm cache | Resolved |
-| DEF-003 | Homepage flash before entrance animation | Added pre-hydration visibility control | User confirmed |
-| DEF-004 | Static production build error | Removed dynamic copyright date | Resolved |
-| DEF-005 | FastAPI application import error | Created missing main.py file | Resolved |
-| DEF-006 | Empty backend environment values | Updated correct .env file | Resolved |
-| DEF-007 | PostgreSQL authentication failure | Reset database password and updated configuration | Resolved |
-| DEF-008 | Pytest working directory error | Executed tests from backend directory | Resolved |
+JWT tests: test valid signed token, missing/invalid/expired token, wrong issuer
+or audience, invalid signature, invalid UUID, anonymous user, invalid role,
+and authentication-unavailable response. Temporary EC keys and mocked JWKS
+are used; real Supabase JWTs were verified in manual tests.
 
-## 11. Known Warnings
+Retailer tests use a real PostgreSQL connection, dependency-overridden identities,
+savepoints and outer rollback. They cover:
+- create and retrieve existing/missing profile; duplicate create; update and
+  missing-profile update;
+- invalid phone, pincode, owner, store and city (five parameterized cases);
+- invalid update preserves original data; empty and null updates rejected;
+- two-user isolation; create and update identity spoofing; email spoofing.
 
-### Starlette TestClient Deprecation Warning
+Test-record cleanup: developer confirmed zero leftovers for the two automated
+test email addresses. Temporary manual demo accounts are intentionally retained.
 
-Observed warning:
+## 10. Module 2 — Manual API Results
 
-Using httpx with starlette.testclient is deprecated;
-install httpx2 instead.
-
-Impact:
-
-- All ten automated backend tests passed.
-- No observed functionality failure.
-- Future dependency compatibility risk.
-
-Action:
-
-Review compatible testing dependencies during Module 8.
-
-Status: Open, non-blocking.
-
-### ESLint Compatibility
-
-ESLint 9.39.5 is retained because of the observed
-dependency compatibility conflict.
-
-Impact:
-
-- Current lint verification passes.
-- Future maintenance and upgrade review required.
-
-Status: Open, non-blocking.
-
-## 12. Outstanding Local Verification
-
-- Explicit Back to Home navigation confirmation.
-- System Status navigation link integration.
-- Check for accidental root-level test files.
-- Comprehensive mobile interface testing.
-- Accessibility audit.
-- Final staged-file secret inspection.
-
-## 13. Production Deployment Testing
-
-Status: Pending.
-
-| Test ID | Test Case | Status |
+| Check | Expected / observed | Result |
 |---|---|---|
-| DEP-001 | Public GitHub repository | Pending |
-| DEP-002 | Initial commit and push | Pending |
-| DEP-003 | Render backend deployment | Pending |
-| DEP-004 | Vercel frontend deployment | Pending |
-| DEP-005 | Production environment configuration | Pending |
-| DEP-006 | Production backend health | Pending |
-| DEP-007 | Production database health | Pending |
-| DEP-008 | Production CORS | Pending |
-| DEP-009 | Public frontend connectivity | Pending |
-| DEP-010 | Public application accessibility | Pending |
+| Missing token | 401 AUTHENTICATION_REQUIRED | Developer confirmed |
+| Invalid token | 401 INVALID_ACCESS_TOKEN | Passed |
+| Real Supabase login and access token | Valid token, 404 profile missing | Passed |
+| Profile create | 201, UUID and verified account identity | Passed |
+| Retrieve own profile | 200, same ID | Passed |
+| PATCH and subsequent GET | 200, persisted changes | Passed |
+| Duplicate profile | 409 RETAILER_ALREADY_EXISTS | Passed |
+| Invalid phone and pincode | 422 VALIDATION_ERROR, field details | Passed |
+| Cross-user isolation | User 2 missing profile 404; own profiles distinct; user 1 unchanged | Passed |
+| Identity spoofing | 422 extra body.user_id rejected | Passed |
 
-Production results and deployment URLs must be added
-after actual verification.
+All ten checks passed locally using synthetic accounts and actual Supabase
+authentication/database. UUIDs, tokens and passwords are deliberately omitted.
 
-## 14. Future Module Testing Requirements
+## 11. Module 2 — Database and Security Verification
 
-### Module 2 — Authentication
+- Current migration: c78f0ffcc79b (head), following 1ae221edc41c.
+- Retailer table structure, unique user ID, checks and timestamp verified.
+- RLS enabled on retailers; anon, authenticated and service_role SELECT and
+  INSERT/UPDATE/DELETE denied for retailers and alembic_version.
+- Database connection script now asserts success under pytest, removing
+  PytestReturnNotNoneWarning.
+- Invalid JWT rejected; ES256/P-256 JWKS endpoint reachable.
+- CORS and database outage simulation passed within foundation and full suite.
 
-- Registration and login.
-- Logout and session persistence.
-- Valid and invalid JWT handling.
-- Expired token rejection.
-- Retailer profile creation.
-- Duplicate profile prevention.
-- Protected routes.
-- Cross-retailer access prevention.
+- An earlier database password exposure remains unresolved: password rotation
+  was explicitly deferred. Use synthetic test data only until the password is
+  rotated, local and hosted configuration is updated, and connectivity is retested.
+- The privileged backend PostgreSQL account can bypass RLS; every business
+  operation must scope authorization to the verified retailer and enforce ownership.
+- Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
+  retailers table; RLS is enabled. The same four privileges were verified as
+  denied for the alembic_version table for anon, authenticated and service_role;
+  migration metadata RLS is not enabled.
+- Local JWT validation cannot immediately detect revoked sessions before token
+  expiration. Do not describe the application as fully security-audited.
+- Production Module 2 authentication, email delivery, retailer access and logout
+  must be verified after deployment.
+
+## 12. Module 2 — Frontend and End-to-End Testing
+
+| Check | Status |
+|---|---|
+| Signup/login UI and validation | Developer confirmed local tests |
+| Real login | Developer confirmed |
+| Verification-error callback without code | Observed |
+| Verification email delivery | Developer confirmed |
+| Successful signup/session and browser onboarding | Developer confirmed; database profile present |
+| Incognito protected routes | Developer confirmed |
+| Dashboard own-profile details | Observed |
+| Refresh/session, repeated onboarding redirect, sign-out, relogin, mobile dashboard | Developer confirmed seven dashboard checks |
+| Guest/authenticated public navbar and mobile links | Developer confirmed eight checks |
+| TypeScript compilation | Passed |
+| ESLint | Passed |
+| Production build | Passed |
+| Static page generation | 12/12 |
+
+Production build: Next.js 16.5.1 (Turbopack), compiled 5.5 s, TypeScript 5.9 s.
+Public routes /, /about, /status, /login, /signup and
+/auth/verification-error are static. /auth/callback, /dashboard and /onboarding
+are dynamic. Proxy compiled. No independent comprehensive accessibility audit,
+session-revocation test or production Module 2 browser test has been completed.
+
+## 13. Resolved Defects and Known Warnings
+
+- Module 1: dependency conflicts, shadcn setup, entrance flash, prerendering date,
+  import and environment problems, database authentication and working directory
+  corrected as documented in the foundation progress history.
+- Module 2 empty security module fixed and verified.
+- Backend script returning bool to pytest fixed with assertion.
+- Dashboard 404 during staged development resolved after dashboard created.
+- Date.now prerendering issue addressed by disabling cacheComponents and removing
+  partialPrefetching; production build passed.
+- Direct Python script import error fixed by module invocation.
+- Starlette TestClient httpx deprecation warning remains (one warning).
+- ESLint 9 retained for dependency compatibility.
+- Intermittent 503 and very long regression duration remain reliability concerns.
+- Swagger non-success response schemas, error recovery, resend UI, full mobile
+  accessibility audit and final security review remain open.
+
+## 14. Production Deployment Testing
+
+Module 1 production tests confirmed by developer on 12 December 2026:
+homepage, About, Status, backend health, database health and Swagger. Production
+CORS configured. Module 2 updated app has not yet been pushed/redeployed.
+
+Current foundation URLs:
+- https://stockrescue-ai.vercel.app/
+- https://stockrescue-ai-backend.onrender.com/
+
+Module 2 production verification checklist (all pending):
+- [ ] Stage/inspect files for credentials, commit and push main.
+- [ ] Confirm Render and Vercel deployment success for Module 2 commit.
+- [ ] Confirm correct production API URL, Supabase config, allowed origins and callback.
+- [ ] Verify health, DB health, docs and public pages.
+- [ ] Test guest protected routes and correct login/signup navigation.
+- [ ] Test existing synthetic retailer login, dashboard, refresh and logout.
+- [ ] Test new synthetic account/email verification and onboarding when delivery permits.
+- [ ] Confirm own retailer profile, protection, no duplicate onboarding.
+- [ ] Record errors, latency and release limitations accurately.
+- [ ] Resolve deferred password exposure before using real data; review final security.
+
+## 15. Future Module Testing Requirements
 
 ### Module 3 — Inventory
 
@@ -445,51 +494,10 @@ after actual verification.
 - Production deployment testing.
 - Performance and accessibility review.
 
-## 15. Final Local Test Assessment
+## 16. Assessment and Next Action
 
-Automated backend tests:
-
-10 passed, 0 failed, 1 warning.
-
-Frontend:
-
-Lint, TypeScript, and production build passed.
-
-Database:
-
-Actual cloud connectivity and baseline migration verified.
-
-Integration:
-
-Frontend-backend-database communication verified.
-Offline detection and recovery verified.
-
-Overall assessment:
-
-The local project foundation is operational.
-
-Module 1 is not yet complete because documentation,
-repository publication, deployment, and final public
-verification remain pending.
-
-Business functionality and authentication will be
-implemented and tested in subsequent modules.
-
----
-
-StockRescue AI
-Rescue stock. Grow smarter.
-## Module 1 - Production Test Report
-
-Date: 12 December 2026.
-
-- Backend pytest: 10 passed.
-- ESLint, TypeScript and production build: passed.
-- Homepage: passed.
-- About page: passed.
-- System Status: passed.
-- Backend health: passed.
-- Database health: passed.
-- Swagger documentation: passed.
-
-Production results based on developer confirmation. Free-tier cold starts and database password rotation remain outstanding concerns.
+Module 2 local functional verification is sufficient to proceed with
+documentation and deployment, subject to open security and reliability issues.
+No claim of fully secured production readiness is made. Complete actual Git
+push and production verification before approving Module 2. Do not start Module 3
+in this chat.

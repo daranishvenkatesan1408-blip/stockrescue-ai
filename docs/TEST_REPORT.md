@@ -4,12 +4,11 @@
 
 - Project: StockRescue AI — Rack It Up 2026.
 - Application version: 0.1.0.
-- Updated: December 12, 2026.
-- Scope: historical Modules 1–2 plus focused Module 3 inventory and frontend tests.
-- Current assessment: Module 3 local checks passed; production verification pending.
-  Latest complete backend regression remains 39/40, isolated retry passed.
+- Updated: December 13, 2026.
+- Scope: historical Modules 1–3 plus locally verified Module 4 sales, recommendation and dashboard tests.
+- Current assessment: Module 3 deployed, developer-confirmed. Module 4 full regression after sales: 52 passed; combined focused sales/dashboard: 14 passed. Frontend TypeScript and build pass; initial lint text fix applied, clean rerun verified. Production Module 4 unverified.
 
-Sections 2–14 preserve historical foundation and Module 2 evidence.
+Sections 2–16 preserve historical evidence. Historical pre-Module-4 failures are not the latest result.
 
 ## 2. Testing Objectives
 
@@ -313,7 +312,7 @@ python -m pytest tests/test_retailers.py::test_null_update_rejected -v -s
 ```
 
 Root cause not confirmed; intermittent DB/network/transaction issue is possible.
-No assertion was removed or skipped. Do not claim a newly clean full-suite pass.
+No assertion was removed or skipped. At the Module 2 checkpoint no fresh clean full-suite pass had been recorded; Module 4 later reported 52 passes (see section 17).
 
 JWT tests: test valid signed token, missing/invalid/expired token, wrong issuer
 or audience, invalid signature, invalid UUID, anonymous user, invalid role,
@@ -501,28 +500,46 @@ Developer terminal result:
 | Search/filter combinations | Implemented; explicit complete manual confirmation pending |
 | Responsive and accessibility coverage | Responsive layout implemented; full audit pending |
 
-The screenshots are local synthetic-data functional evidence. Final production
-checks have not been reported. The user may verify those remaining cases during
-the live smoke test. No implied full regression or security audit.
+The screenshots are local synthetic-data functional evidence. Module 3 production closure was subsequently developer-confirmed at Module 4 entry (commit 78ee573; live Swagger inventory routes, database connectivity, unauthorized 401, protected route redirect, authenticated inventory, archived history, product and batch creation and persistence). No independent security audit.
 
-## 17. Remaining Testing
+## 17. Module 4 — Verified Local Results
 
-Module 4: authenticated sales, FEFO/eligible stock allocation, negative/expired
-stock rejection, atomic rollback, concurrent-update protection, retailer
-isolation, explainable recommendation output, real-data dashboard KPIs and
-empty states. Forecast/restock only if included, with honest insufficient-data
-fallback.
+### Database and backend (December 13)
 
-Module 5: final focused/full regression as time permits, security and
-configuration review, responsive QA, end-to-end deployed application,
-official submission materials. Database password rotation remains an explicit
-security exception requiring resolution before any real retailer data.
+| Check | Observed result |
+|---|---|
+| Sales migration | e1be387f738d → f4a8c2d19b70 applied successfully |
+| Current/head | Both f4a8c2d19b70 |
+| Alembic check | No new upgrade operations detected |
+| Focused sales tests | 8 passed in 1.02 s |
+| Complete backend (after sales) | 52 passed, 1 existing Starlette TestClient deprecation warning, 135.66 s |
+| Focused sales + dashboard (after dashboard) | 14 passed in 1.21 s; includes 8 previous sales cases + 6 dashboard cases |
+| OpenAPI | /api/v1/sales and /api/v1/dashboard/summary registered |
+
+New tests use isolated SQLite fixtures, not the production database. Coverage: FEFO multi-batch sale and profit, expired stock exclusion, insufficient eligible stock rejected without writes, retailer isolation, actual price and historical name/price snapshots, invalid quantities (four cases); dashboard stock/discount, sales forecast/restock, empty and isolated dashboards, discount floor, older sale exclusion and first-day window inclusion. SQLite does not verify PostgreSQL row lock behavior. No fresh complete suite after the six dashboard tests or concurrent stress test. Read-only SQL verification: RLS enabled; anon, authenticated and service_role each had SELECT, INSERT, UPDATE and DELETE False. This is configured-permission evidence, not a comprehensive security audit.
+
+### Frontend and browser
+
+- npx tsc --noEmit passed; Next.js 16.5.1 production build passed (3.8 s compilation, 6.3 s TypeScript, 14/14 generation tasks); /dashboard/sales dynamic.
+- Initial ESLint error: react/no-unescaped-entities in Today's sales heading. Corrected text to Sales today; npm run lint passed without errors or warnings.
+- Development warning: smooth scrolling on html; not a functional blocker.
+
+| Local functional check | Evidence |
+|---|---|
+| Dashboard data | Screenshot: active products 1, available units 4, cost ₹48; initially zero sales |
+| Actual sale | Developer logs: POST /dashboard/sales 200; recordSale quantity 1, dashboard displays persisted sale |
+| Stock decrement | Available 4 → 3, batch quantity 3; expiry alert one day remaining |
+| Historical financial values | Sale history: Test Curd, qty 1, unit ₹10, revenue ₹10, batch total cost ₹12, gross profit −₹2 |
+| Restock | Available 3, reorder 3, seven-day estimate 1; suggested addition 3 |
+| Discount protection | Initial no eligible discount; after listed price set to ₹20, near-expiry batch shows 30% off, ₹14 advisory price, batch cost ₹12 |
+| Navigation/data reads | Dashboard, sales and inventory GET 200; inventory update POST 200 |
+| Demand | Demand panel and calculated seven-day estimate appear; backend focused tests verify formulas |
+| Production | Not yet verified for Module 4 |
+
+Screenshot evidence uses synthetic business data; redact actual account email/identifiers in submission recordings. No independent full mobile/accessibility or production audit.
 
 ## 18. Assessment and Next Action
 
-Modules 0–2 completed and deployed, with previous 9/9 live functional checks
-developer-confirmed. Module 3 migration, focused backend suite and frontend
-production build passed. Archive and local stock workflow evidence recorded
-above. Finish Git push, live inventory verification and document actual
-production results before completing Module 3; then start Module 4 in a new chat.
-Use synthetic data only.
+Module 3 is production-verified by developer confirmation. Module 4 local sales and dashboard functions are evidenced; post-fix ESLint and actual sales RLS/grants passed; remaining: review staged files, push to GitHub, smoke-test Render/Vercel (health, Swagger sales/dashboard, unauthenticated 401, protected page, authenticated synthetic sale/dashboard), record observed results and obtain developer acceptance.
+
+Module 5: final targeted/full regression as time permits, mobile/responsive and security/configuration review, verify public repo, official max-ten-slide deck and max-three-minute demonstration, final submission. Database password rotation remains open. Use synthetic data only. No comprehensive security audit claimed.

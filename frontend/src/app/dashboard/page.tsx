@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 
 import {
@@ -13,11 +13,15 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Boxes,
+  Receipt,
+  AlertTriangle,
 } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requireRetailerProfile } from "@/lib/supabase/auth";
+import { DashboardAnalytics } from "@/components/commerce/dashboard-analytics";
+import { getDashboardWorkspace } from "./commerce-actions";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -26,6 +30,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const { retailer } = await requireRetailerProfile();
+  const dashboard = await getDashboardWorkspace();
 
   const joinedDate = new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
@@ -88,6 +93,14 @@ export default async function DashboardPage() {
           </Link>
 
           <Link
+            href="/dashboard/sales"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand transition-colors hover:text-brand-dark"
+          >
+            <Receipt className="h-4 w-4" />
+            Sales
+          </Link>
+
+          <Link
             href="/about"
             className="text-sm font-semibold text-muted-foreground transition-colors hover:text-brand"
           >
@@ -140,9 +153,31 @@ export default async function DashboardPage() {
                 Manage inventory
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
+              <Link
+                href="/dashboard/sales"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                <Receipt className="h-5 w-5" />
+                Record sale
+              </Link>
             </div>
           </div>
         </section>
+
+        {dashboard.ok ? (
+          <DashboardAnalytics data={dashboard.data} />
+        ) : (
+          <section className="glass-card p-6">
+            <div role="alert" className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-amber-900">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+              <div>
+                <h2 className="font-bold">Business data unavailable</h2>
+                <p className="mt-1 text-sm">{dashboard.error}</p>
+                <p className="mt-1 text-xs">Reload this page to try again. Inventory and sales navigation remain available.</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="glass-card animate-fade-up p-6 sm:p-8">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">

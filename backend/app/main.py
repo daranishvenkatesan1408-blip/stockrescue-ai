@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -8,8 +8,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.retailers import router as retailer_router
+from app.api.v1.sales import router as sales_router
 from app.core.config import settings
 from app.core.exceptions import (
     http_exception_handler,
@@ -26,7 +28,7 @@ app = FastAPI(
     description=(
         "StockRescue AI helps local retailers manage "
         "inventory, track expiry dates and stock movements, "
-        "and reduce inventory waste."
+        "record sales, and reduce inventory waste."
     ),
     version=settings.APP_VERSION,
     docs_url="/docs",
@@ -72,6 +74,18 @@ app.include_router(
 
 app.include_router(
     inventory_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+
+app.include_router(
+    sales_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+
+app.include_router(
+    dashboard_router,
     prefix=settings.API_V1_PREFIX,
 )
 

@@ -8,7 +8,7 @@
 - Theme: Local Business & Commerce
 - Target Users: Small and medium local retailers
 - Project Type: AI-assisted retail inventory management platform
-- Development Status: Module 3 — Locally verified; deployment and smoke testing pending; security exception open
+- Development Status: Module 4 — locally functionally verified; production deployment pending; security exception open
 
 ## 2. Problem Statement
 
@@ -56,15 +56,15 @@ recommendations and a basic real-data dashboard.
 - Responsive protected /dashboard/inventory, real stock summaries, filters,
   forms and batch movement history. Local evidence is recorded in TEST_REPORT.md.
 
-### 5.2 Module 4 — Planned Essential Scope
+### 5.2 Module 4 — Implemented Scope
 
-- Basic actual sales recording with atomic stock deductions and SALE movements.
-- Prevent expired stock sales, overselling and cross-retailer access; allocate
-  eligible stock consistently (FEFO where practical).
-- Explainable smart discount/expiry-risk recommendations using actual data.
-- Basic dashboard measures from real sales and inventory.
-- Optional advanced demand forecasting or restocking only if enough time/data;
-  disclose insufficient history.
+- Actual retailer-owned single-product sales with optional actual unit price, defaulting to listed price.
+- Product-first row locking; FEFO eligible batch allocation; reject expired stock and insufficient quantity.
+- Sale financial snapshots (quantity, unit price, total revenue/cost, product name/SKU); atomic negative SALE stock movements referencing sale ID.
+- Explainable cost-protected discounts for next eligible FEFO batch; user manually enters suggested sale price.
+- Seven-day observed-sales baseline and reorder recommendations; no trained ML.
+- Real dashboard metrics for today and last seven days, expiry and recommendation lists, recent sales and latest 100 sale history.
+- Local functional verification passed; final lint passed and production deployment remains pending.
 
 ### 5.3 Removed / Deferred Scope
 
@@ -108,8 +108,8 @@ No dummy features or fabricated analytics.
 
 ### Intelligence Layer
 
-- Planned explainable rule-based recommendations in Module 4.
-- Advanced forecasting and restocking are optional; add dependencies only if needed.
+- Rule-based, explainable recommendations and seven-day sales baseline implemented without new ML dependencies.
+- Advanced ML forecasting, marketplace and advanced analytics are not implemented.
 
 ### Deployment
 
@@ -119,7 +119,7 @@ No dummy features or fabricated analytics.
 - Version Control: Git and GitHub
 - Development Environment: Visual Studio Code
 
-Module 1 deployment on these providers is verified by developer confirmation. Module 2 deployment and live authentication verification are developer-confirmed.
+Modules 1–3 deployment and live checks are developer-confirmed; Module 4 local implementation and deployment verification pending.
 
 ## 7. System Architecture
 
@@ -216,9 +216,9 @@ Rescue stock. Grow smarter.
 ### Authenticated Pages
 
 - /onboarding (implemented)
-- /dashboard (implemented real retailer profile and inventory navigation)
-- /dashboard/inventory (implemented locally)
-- Basic sales, smart recommendations and dashboard enhancements (Module 4 planned)
+- /dashboard (real retailer profile, analytics and recommendations)
+- /dashboard/inventory (deployed, verified)
+- /dashboard/sales (sales recording and history; locally verified)
 
 Only implemented functionality should be presented as available to users.
 
@@ -246,19 +246,14 @@ requiring external explanations.
 | Module | Description | Status / priority |
 |---|---|---|
 | 0 | Project Planning | Completed |
-| 1 | Project Foundation | Deployed and approved with documented security exception |
+| 1 | Project Foundation | Deployed; documented security exception open |
 | 2 | Authentication & Retailer Onboarding | Deployed; 9/9 live checks developer-confirmed |
-| 3 | Inventory Management & Expiry Tracking | Local implementation and focused tests verified; deployment verification pending |
-| 4 | Basic Sales, Smart Recommendations & Dashboard | Next; core MVP |
-| 5 | Final Testing, Deployment, PPT, Demo Video & Submission | Essential |
+| 3 | Inventory Management & Expiry Tracking | Deployed and production-verified by developer |
+| 4 | Basic Sales, Smart Recommendations & Dashboard | Implemented; local functional checks, lint and sales RLS/grants passed; deployment pending |
+| 5 | Final Testing, Deployment, PPT, Demo Video & Submission | Pending; essential |
 
-This approved six-module Lean MVP supersedes the former ten-module plan.
-Surplus marketplace and advanced analytics are removed. Advanced forecasting
-and restocking are optional only after core functionality and submission needs
-are secured. Use 3–5 major steps per development module, related files together,
-focused tests, and flexible priority-based work. Allow time for breaks, sleep,
-deployment, presentation and demo; deadline December 13, 2026, 6 PM IST.
-No dummy features or unrealistic completion guarantees.
+Approved six-module Lean MVP. Surplus marketplace, advanced analytics and trained ML are outside this MVP.
+Deadline: December 13, 2026, 6 PM IST. Prioritize working deployment and submission over feature count.
 
 ## 12. Development Rules
 
@@ -374,60 +369,34 @@ Outside the initial MVP scope:
 
 ## 15. Current Implementation Status
 
-Updated 12 December 2026 after local Module 3 build and verification.
+Updated 13 December 2026 after local Module 4 functional testing and final lint/database permission verification.
 
-- Modules 0–2 completed; Module 2 production checks developer-confirmed.
-- Foundation commits: e56a462 (initialize), 602941b (timeout), e37e8f0 (docs).
-- Module 2 commits: 3db2a3a (auth/onboarding), e40e870 (final production docs).
-  Module 3 entry main and origin/main matched e40e870 with a clean working tree.
-- Frontend: https://stockrescue-ai.vercel.app/; backend:
-  https://stockrescue-ai-backend.onrender.com/.
-- Supabase PostgreSQL, Sydney session pooler, SSL required.
-- Migration chain: 1ae221edc41c → c78f0ffcc79b → e1be387f738d (head).
-- New tables products, inventory_batches and stock_movements. Implementation
-  paths and contracts: ARCHITECTURE.md and API_CONTRACTS.md.
-- Existing auth, profile, session proxy and guards reused. Inventory is nested
-  under /dashboard; server actions fetch verified session access token
-  server-side and pass Bearer token to FastAPI. No token is serialized to the
-  inventory UI. Cache Components and partialPrefetching stay disabled.
+- Modules 0–3 complete; Module 3 deployment and archived history confirmed by developer.
+- Foundation commits: e56a462, 602941b, e37e8f0; Module 2: 3db2a3a and e40e870; Module 3: 78ee573, verified synchronized main/origin/main at Module 4 entry.
+- Frontend: https://stockrescue-ai.vercel.app/; backend: https://stockrescue-ai-backend.onrender.com/.
+- Migration chain: 1ae221edc41c → c78f0ffcc79b → e1be387f738d → f4a8c2d19b70 (head).
+- Business tables: retailers, products, inventory_batches, stock_movements, sales.
+- Reuse authenticated retailer guards and Next.js server actions; access tokens stay server-side. No new dependencies, Cache Components and partialPrefetching remain disabled.
 
 ### Verification
 
-Historical Module 2: earlier full backend suite 40/40; latest 39/40 (intermittent
-database 503 during setup); failed test passed on retry. Manual API 10/10,
-production 9/9 developer-confirmed.
-
-- Database: upgraded from c78f0ffcc79b to e1be387f738d (head); Alembic
-  check reported no new upgrade operations. All three new tables verified with
-  RLS enabled, no tested privileges for anon/authenticated/service_role, and
-  backend SELECT/INSERT/UPDATE privileges.
-- Python compilation succeeded. Focused inventory integration suite: 4 passed,
-  1 existing Starlette TestClient deprecation warning, 73.52 seconds.
-- TypeScript, ESLint and Next.js 16.5.1 production build passed. 13/13 static
-  pages generated by the build worker; /dashboard/inventory is dynamic.
-- Local UI evidence: real product creation, batch receipt, 3-day expiry
-  countdown, low-stock indicator, product price edit (₹35), batch cost edit
-  (₹22), -4 stock adjustment with receipt/adjustment history, and disappearance
-  from the Active products filter after archival. Explicit archived-filter
-  readback and production smoke checks remain to be recorded.
-- No fresh full backend regression was run in Module 3; historical Module 2
-  latest full suite remains 39/40 with its failed test passing on retry.
+- Module 3 closure: commit 78ee573 on main, synchronized with origin/main at Module 4 entry; developer confirmed deployed inventory endpoints, archived history, product and batch creation, persisted data, protected route and unauthenticated API rejection.
+- Module 4 sales migration: e1be387f738d → f4a8c2d19b70 (head); current and heads match, Alembic check reported no new upgrade operations. Sales table RLS enabled; SELECT, INSERT, UPDATE and DELETE all denied for anon, authenticated and service_role (read-only SQL verification).
+- Sales tests: 8 passed in 1.02 s. Full backend regression after sales: 52 passed, 1 existing Starlette TestClient deprecation warning, 135.66 s.
+- After adding dashboard: combined focused sales/dashboard tests 14 passed in 1.21 s (includes the same 8 sales tests and 6 new dashboard tests). No fresh full suite has been run after the dashboard additions.
+- OpenAPI registration verified locally: /api/v1/sales and /api/v1/dashboard/summary.
+- Frontend TypeScript and Next.js 16.5.1 production build passed (14/14 static-generation tasks; /dashboard/sales is dynamic). Initial ESLint failed on one unescaped apostrophe in the dashboard heading; text-only fix applied and npm run lint passed with no errors or warnings.
+- Developer screenshots and logs confirm local dashboard, actual sale recording, Test Curd available stock 4 → 3, revenue ₹10, cost ₹12, gross profit −₹2, expiry alerts, restock suggestion of 3 units, and item price update to ₹20 yielding a 30% suggested discount (₹14; batch cost ₹12).
+- Local server actions and dashboard/inventory/sales routes returned HTTP 200. No independent full concurrent PostgreSQL stress test, comprehensive security audit, or Module 4 production smoke verification is claimed.
 
 ### Outstanding security and production limitations
 
-An earlier database password exposure remains unresolved. Use only synthetic
-data until password rotation, local/hosted configuration updates and connectivity
-retesting are completed. RLS and grants protect direct API access but the
-privileged backend account can bypass RLS; ownership must be enforced in every
-business query. No comprehensive security audit or immediate JWT-revocation
-guarantee is claimed.
-
-- Starlette TestClient deprecation warning persists. No new full-suite run or
-  explicit concurrent-request stress test was executed in Module 3.
-- Free-tier cold starts and intermittent database latency remain risks.
-- Profile editing API exists; dedicated edit UI and full accessibility audit
-  remain pending. No production-ready security claim.
-- Module 3 Git commit/push and Render/Vercel smoke checks remain pending.
+The earlier database password exposure remains an unresolved security exception. Use synthetic data only until the password is rotated, hosted/local configuration is updated, and connectivity is retested. Do not commit actual .env files, credentials or tokens. The sales migration enables RLS and revokes direct table privileges from PUBLIC, anon, authenticated and service_role; a read-only live query confirmed RLS enabled and all four tested table privileges denied for anon, authenticated and service_role. The privileged backend must enforce retailer ownership regardless of RLS. No comprehensive security audit or immediate JWT-revocation guarantee is claimed.
+- Free-tier cold starts, Sydney database latency, Starlette deprecation warning and lack of full concurrent stress test remain known limitations.
+- Sales supports single products only, not carts or refunds; only aggregate historical batch cost is stored. No per-batch unit-cost snapshot or idempotency key. If save outcome is uncertain, refresh and review sales history before retrying.
+- Demand is a simple recent-sales baseline, not model training; dashboard financial KPIs are today/last seven days, not all-time.
+- Profile edit UI, comprehensive mobile/accessibility audit and failure/recovery checks remain pending.
+- Finish Module 4 staged review, Git push and Render/Vercel production smoke checks before Module 5 handoff.
 
 ## 16. Project Success Criteria
 

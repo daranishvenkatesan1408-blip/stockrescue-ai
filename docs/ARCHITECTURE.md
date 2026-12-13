@@ -14,8 +14,8 @@ flowchart TD
     B --> C[FastAPI REST API]
     B --> D[Supabase Auth]
     D -. JWT .-> B
-    C --> E[Retailer and Inventory Services]
-    E -.-> F[Smart Recommendations - Planned]
+    C --> E[Retailer, Inventory and Sales Services]
+    E --> F[Rule-based Dashboard and Recommendations]
     C --> G[SQLAlchemy ORM]
     E --> G
     G --> H[Supabase PostgreSQL]
@@ -75,11 +75,9 @@ and package-lock.json.
 - SSL mode: require
 - Migration management: Alembic
 
-### Intelligence Layer — Planned
+### Intelligence Layer — Implemented
 
-Module 4 will use explainable recommendations grounded in real inventory and
-sales. Advanced forecasting/restocking are optional; do not install extra
-dependencies until necessary. No trained model is implemented.
+Rule-based expiry-aware discounts, restock recommendations and seven-day observed-sales baseline. All output derives from the retailer's real inventory and persisted sales. No trained ML, paid AI API or additional intelligence dependency.
 
 ## 3. Repository Structure
 
@@ -109,6 +107,8 @@ stockrescue-ai/
 │       │   ├── dashboard/page.tsx
 │       │   ├── dashboard/inventory/page.tsx
 │       │   ├── dashboard/inventory/actions.ts
+│       │   ├── dashboard/commerce-actions.ts
+│       │   ├── dashboard/sales/page.tsx
 │       │   ├── layout.tsx
 │       │   ├── globals.css
 │       │   └── icon.svg
@@ -120,6 +120,10 @@ stockrescue-ai/
 │       │   │   └── logout-button.tsx
 │       │   ├── retailer/onboarding-form.tsx
 │       │   ├── inventory/inventory-workspace.tsx
+│       │   ├── commerce/
+│       │   │   ├── sales-workspace.tsx
+│       │   │   ├── sales-table.tsx
+│       │   │   └── dashboard-analytics.tsx
 │       │   ├── brand/brand-logo.tsx
 │       │   ├── layout/public-navbar.tsx
 │       │   ├── layout/public-footer.tsx
@@ -130,6 +134,7 @@ stockrescue-ai/
 │           ├── api.ts
 │           ├── utils.ts
 │           ├── retailer.ts
+│           ├── commerce.ts
 │           └── supabase/
 │               ├── client.ts
 │               ├── server.ts
@@ -141,6 +146,8 @@ stockrescue-ai/
 │   │   ├── api/dependencies.py
 │   │   ├── api/v1/retailers.py
 │   │   ├── api/v1/inventory.py
+│   │   ├── api/v1/sales.py
+│   │   ├── api/v1/dashboard.py
 │   │   ├── core/config.py
 │   │   ├── core/security.py
 │   │   ├── core/exceptions.py
@@ -150,20 +157,28 @@ stockrescue-ai/
 │   │   ├── models/product.py
 │   │   ├── models/inventory_batch.py
 │   │   ├── models/stock_movement.py
+│   │   ├── models/sale.py
 │   │   ├── schemas/retailer.py
 │   │   ├── schemas/inventory.py
+│   │   ├── schemas/sales.py
+│   │   ├── schemas/dashboard.py
 │   │   ├── services/retailer.py
-│   │   └── services/inventory.py
+│   │   ├── services/inventory.py
+│   │   ├── services/sales.py
+│   │   └── services/dashboard.py
 │   ├── alembic/env.py
 │   ├── alembic/versions/
 │   │   ├── 1ae221edc41c_initialize_database_foundation.py
 │   │   ├── c78f0ffcc79b_create_retailers_table.py
-│   │   └── e1be387f738d_create_inventory_management_tables.py
+│   │   ├── e1be387f738d_create_inventory_management_tables.py
+│   │   └── f4a8c2d19b70_create_sales_table.py
 │   ├── scripts/test_db_connection.py
 │   ├── tests/test_health.py
 │   ├── tests/test_authentication.py
 │   ├── tests/test_retailers.py
 │   ├── tests/test_inventory.py
+│   ├── tests/test_sales.py
+│   ├── tests/test_dashboard.py
 │   ├── alembic.ini
 │   ├── .env.example
 │   └── requirements.txt
@@ -200,14 +215,13 @@ Private backend/.env and frontend/.env.local are local only and must not be comm
 | /auth/callback | PKCE session exchange |
 | /auth/verification-error | Failed verification recovery navigation |
 | /onboarding | Protected retailer setup |
-| /dashboard | Protected real business profile and inventory navigation |
+| /dashboard | Protected business profile, analytics and recommendations |
 | /dashboard/inventory | Protected real inventory workspace |
+| /dashboard/sales | Protected single-product sales and history |
 
-### Planned Routes
+### Deferred Routes
 
-Module 4 will add basic sales, smart recommendation and dashboard UI.
-Exact routes are to be finalized in that module. Surplus marketplace and
-advanced analytics are outside the hackathon MVP.
+No marketplace, advanced analytics or refund/cart routes in the Lean MVP.
 
 ### API Communication
 
@@ -231,8 +245,9 @@ Inventory server actions in frontend/src/app/dashboard/inventory/actions.ts use
 requireAuthenticatedUser() and the same API client. The server page uses
 requireRetailerProfile(); the existing /dashboard/:path* proxy covers inventory.
 The interactive workspace receives product data, not the access token.
-Successful stock changes refresh server-derived summaries; failed refresh after
-a saved mutation is reported separately to discourage duplicate adjustments.
+Successful stock changes refresh server-derived summaries; failed refresh after a saved mutation is reported separately to discourage duplicate adjustments.
+
+Module 4 uses frontend/src/app/dashboard/commerce-actions.ts, frontend/src/lib/commerce.ts and the commerce components. Protected pages use requireRetailerProfile(); each action retrieves the authenticated session server-side. Sale submission disables duplicate clicks, refreshes data, and requests a history check if outcome is uncertain. No access token is serialized to the UI. Dashboard/sales receive actual backend data; error states do not display fabricated zero KPIs.
 
 ### Design System
 
@@ -260,7 +275,7 @@ Responsible for:
 - Response formatting.
 - HTTP status codes.
 
-Business endpoints use the configurable /api/v1 prefix. The retailer and inventory routers are registered in app/main.py. app/core/exceptions.py normalizes HTTP and validation exceptions.
+Business endpoints use the configurable /api/v1 prefix. The retailer, inventory, sales and dashboard routers are registered in app/main.py. app/core/exceptions.py normalizes HTTP and validation exceptions.
 
 ### Service Layer
 
@@ -274,13 +289,12 @@ Business endpoints use the configurable /api/v1 prefix. The retailer and invento
   remaining quantity. Receipts and adjustments commit stock and movement together.
   Rollbacks on validation, conflicts or SQLAlchemy errors.
 - Batch PATCH cannot write quantity. No destructive product or batch deletion.
-- Module 4 sales must reuse product-first locking and transaction conventions.
+- Sales in app/services/sales.py reuse product-first row locking, then lock eligible batches ordered FEFO (expiry ascending, null last, received date, created date and UUID). A sale, stock deductions and SALE movements commit together; router errors roll back. No call to a commit-owning adjustment service.
 
 ### Intelligence Layer
 
-Module 3 date-based expiry indicators are deterministic, not ML. Module 4
-will add explainable recommendations using actual inventory/sales; advanced
-forecasting and restocking are optional.
+
+app/services/dashboard.py derives real-data today and seven-day metrics, expiry alerts, demand estimates, cost-protected discounts and restock recommendations. See section 11. Dashboard queries are read-only.
 
 ### Database Layer
 
@@ -327,9 +341,9 @@ Business services must explicitly manage transaction commits.
 
 Pool capacity must be reviewed before scaling the backend.
 
-## 7. Database Schema — Retailers and inventory implemented
+## 7. Database Schema — Retailers, inventory and sales implemented
 
-Four business tables are implemented. Sales and sale_items remain proposed for Module 4.
+Five business tables are implemented. Sales supports one product per sale; batch allocations are recorded as stock movements, not sale_items.
 
 ### 7.1 retailers — implemented
 
@@ -393,31 +407,42 @@ Quantities are whole-number units; PostgreSQL integer range enforced.
 | batch_id | UUID FK inventory_batches.id, RESTRICT, indexed |
 | movement_type | VARCHAR(20): RECEIPT, ADJUSTMENT, SALE |
 | quantity_change | INTEGER, nonzero; receipt positive, sale negative |
-| reference_id | Nullable UUID, reserved for future references |
+| reference_id | Nullable UUID; SALE references the sale ID (logical, not FK) |
 | reason | VARCHAR(255), nonblank |
 | created_at | TIMESTAMPTZ, default now() |
 
-SALE is reserved for Module 4. No sales functionality yet.
+SALE movements are negative and reference the corresponding sale ID.
 All three inventory tables have RLS enabled and all privileges revoked from
 PUBLIC, anon, authenticated, service_role; no direct API-role policies.
 
-### 7.5 sales and sale_items — planned
+### 7.5 sales — implemented
 
-Module 4 will finalize schema for retailer-owned sales, product/batch
-allocations, quantities, unit prices/costs and totals. Do not apply a migration
-or claim these tables exist yet.
+| Field | Type / constraint |
+|---|---|
+| id | UUID primary key |
+| retailer_id | UUID FK retailers.id, RESTRICT, indexed |
+| product_id | UUID FK products.id, RESTRICT, indexed |
+| product_name / product_sku | VARCHAR(150) / VARCHAR(60), historical snapshots |
+| quantity | INTEGER, positive |
+| unit_price | NUMERIC(12,2), non-negative |
+| total_revenue / total_cost | NUMERIC(22,2), total_revenue = quantity × unit_price; cost non-negative |
+| sold_at | TIMESTAMPTZ, default now(), indexed |
 
-## 8. Entity Relationship Diagram — Implemented Module 3
+Gross profit is derived as total_revenue − total_cost and can be negative for manually entered below-cost sales. Aggregate cost is the sum of actual allocated batch costs at sale time; individual batch cost snapshots are not persisted. The sale records product name/SKU and price so subsequent edits do not change historical revenue or profit. Migration f4a8c2d19b70 enables RLS and revokes direct privileges from PUBLIC, anon, authenticated, service_role. No sale edit/refund or sale_items table.
+
+## 8. Entity Relationship Diagram — Implemented Module 4
 
 ```mermaid
 erDiagram
     RETAILERS ||--o{ PRODUCTS : owns
+    RETAILERS ||--o{ SALES : owns
     PRODUCTS ||--o{ INVENTORY_BATCHES : contains
+    PRODUCTS ||--o{ SALES : sold
     INVENTORY_BATCHES ||--o{ STOCK_MOVEMENTS : records
+    SALES o|..o{ STOCK_MOVEMENTS : logical_reference
 ```
 
-Future sales should reference the retailer, products and allocated batches.
-Surplus marketplace is removed.
+SALE movement reference_id is a logical link; not an enforced sale FK. Surplus marketplace is removed.
 
 ## 9. Database Integrity Rules
 
@@ -431,10 +456,7 @@ Surplus marketplace is removed.
 - IST date classification: expiry < today means expired; 0–7 days near expiry;
   >7 days safe, null expiry non-perishable, zero stock EMPTY. Available = total
   minus expired; low stock if available <= reorder level.
-- Module 4 sales must prevent expired stock sales and overselling, use FEFO
-  where practical, lock products in a consistent order and commit all sales
-  and movements together. Do not call existing commit-owning adjustment service
-  inside a multi-item sale transaction.
+- Sales exclude expired and empty batches, prevent overselling, and use deterministic FEFO ordering and product-first locking; sale financial snapshot and all movements commit together. No independent PostgreSQL concurrent stress test has been completed.
 
 ## 10. Authentication Architecture — Implemented and deployed
 
@@ -497,17 +519,16 @@ The backend uses a privileged DB account that can bypass RLS. All future queries
 must enforce retailer isolation; frontend controls alone are not authorization.
 Local JWT verification is not immediate session revocation detection.
 
-## 11. Smart Recommendations — Planned Module 4
+## 11. Smart Recommendations — Implemented Module 4
 
-Use actual batch expiry dates, stock quantities, costs/prices and sales
-history. Prefer simple explainable expiry-aware discount recommendations;
-show reason and protect minimum margins. Do not recommend selling expired
-stock. If insufficient sales history exists, disclose the limitation rather
-than fabricate predictions. Basic dashboard measures should come from actual
-persisted sales and inventory.
+Dashboard is a retailer-scoped read-only summary of active products, positive-quantity batches and sales in the last seven IST calendar days (including today). Windows are converted to UTC boundaries; historic archived-product sales are included in financial metrics.
 
-Advanced moving-average forecasting and restocking are optional if time and
-data permit. No surplus marketplace or advanced analytics in the hackathon MVP.
+- Expiry: earlier than today is expired; 0–7 days is near expiry. Expired stock is excluded from eligible sales.
+- Discount: only the next available FEFO batch is considered; 30% at 0–1 days, 20% at 2–3 days, 10% at 4–7 days. Round to two decimals and use max(batch cost, discounted price). Skip if selling price <= cost or no effective discount. Suggested quantity is limited to that batch; manually confirm current stock and actual sale price.
+- Demand: observed units in past seven calendar days are the next-seven-day baseline; daily average = units / 7. No recent sales is explicitly shown; no trained forecast or fabricated input.
+- Restock: triggered by available <= reorder level or available < seven-day demand baseline. Target max(1, 2 × reorder_level, estimated demand); suggested addition max(1, target − available).
+- Revenue and gross profit reflect persisted sale financial snapshots, not current product prices. Dashboard windows cover today and last seven days rather than all-time totals.
+- Advisory recommendations never automatically change price, place orders or record sales.
 
 ## 12. Environment Configuration
 
@@ -543,12 +564,11 @@ Current baseline revision:
 
 Current database revision:
 
-e1be387f738d (head)
+f4a8c2d19b70 (head)
 
 The baseline initializes migration tracking; c78f0ffcc79b creates retailers, adds checks/uniqueness, enables RLS and revokes direct API privileges.
 The e1be387f738d migration creates the three inventory tables with constraints,
-indexes and the same backend-only access strategy. Upgrade and Alembic check
-passed.
+indexes and the same backend-only access strategy. f4a8c2d19b70 adds sales, financial constraints, indexes and restricted direct access. Upgrade, current/head comparison and Alembic check passed.
 Alembic env.py imports registered models and filters reflected unmanaged tables from autogeneration. Review generated SQL before applying it.
 
 Alembic loads DATABASE_URL from the backend configuration.
@@ -569,7 +589,7 @@ Never blindly apply autogenerated migrations against Supabase.
 Restrict migration scope to application-owned objects and
 avoid modifying Supabase-managed tables or schemas.
 
-## 14. Deployment Architecture — Module 2 deployed (developer confirmed)
+## 14. Deployment Architecture — Module 3 deployed (developer confirmed)
 
 ```mermaid
 flowchart LR
@@ -579,12 +599,12 @@ flowchart LR
     R --> P[Supabase PostgreSQL]
 ```
 
-Existing deployed endpoints (Modules 1–2):
+Existing deployed endpoints (Modules 1–3):
 
 - https://stockrescue-ai.vercel.app/ (Vercel Hobby)
 - https://stockrescue-ai-backend.onrender.com/ (Render Free)
 - Branch: main. Explicit production CORS origin: https://stockrescue-ai.vercel.app.
-- Shared Supabase PostgreSQL. Module 3 schema migrated and verified; Module 2 code is the last confirmed production deployment. Module 3 deployment pending.
+- Shared Supabase PostgreSQL. Module 3 code (78ee573) is the last confirmed production deployment. Module 4 migration applied locally; Module 4 Git push and live verification pending.
 
 Deployment requirements:
 
@@ -629,48 +649,20 @@ independently determined by the frontend.
 
 ## 16. Verified implementation
 
-- Modules 1–2 foundation, auth and retailer onboarding locally and live; Module 2
-  manual API 10/10 and production checklist 9/9 developer-confirmed.
-- Earlier complete backend suite 40/40; latest full suite 39/40 with one 503
-  during setup, passed on retry (Module 2).
-
-- Database: upgraded from c78f0ffcc79b to e1be387f738d (head); Alembic
-  check reported no new upgrade operations. All three new tables verified with
-  RLS enabled, no tested privileges for anon/authenticated/service_role, and
-  backend SELECT/INSERT/UPDATE privileges.
-- Python compilation succeeded. Focused inventory integration suite: 4 passed,
-  1 existing Starlette TestClient deprecation warning, 73.52 seconds.
-- TypeScript, ESLint and Next.js 16.5.1 production build passed. 13/13 static
-  pages generated by the build worker; /dashboard/inventory is dynamic.
-- Local UI evidence: real product creation, batch receipt, 3-day expiry
-  countdown, low-stock indicator, product price edit (₹35), batch cost edit
-  (₹22), -4 stock adjustment with receipt/adjustment history, and disappearance
-  from the Active products filter after archival. Explicit archived-filter
-  readback and production smoke checks remain to be recorded.
-- No fresh full backend regression was run in Module 3; historical Module 2
-  latest full suite remains 39/40 with its failed test passing on retry.
+- Module 3 closure: commit 78ee573 on main, synchronized with origin/main at Module 4 entry; developer confirmed deployed inventory endpoints, archived history, product and batch creation, persisted data, protected route and unauthenticated API rejection.
+- Module 4 sales migration: e1be387f738d → f4a8c2d19b70 (head); current and heads match, Alembic check reported no new upgrade operations. Sales table RLS enabled; SELECT, INSERT, UPDATE and DELETE all denied for anon, authenticated and service_role (read-only SQL verification).
+- Sales tests: 8 passed in 1.02 s. Full backend regression after sales: 52 passed, 1 existing Starlette TestClient deprecation warning, 135.66 s.
+- After adding dashboard: combined focused sales/dashboard tests 14 passed in 1.21 s (includes the same 8 sales tests and 6 new dashboard tests). No fresh full suite has been run after the dashboard additions.
+- OpenAPI registration verified locally: /api/v1/sales and /api/v1/dashboard/summary.
+- Frontend TypeScript and Next.js 16.5.1 production build passed (14/14 static-generation tasks; /dashboard/sales is dynamic). Initial ESLint failed on one unescaped apostrophe in the dashboard heading; text-only fix applied and npm run lint passed with no errors or warnings.
+- Developer screenshots and logs confirm local dashboard, actual sale recording, Test Curd available stock 4 → 3, revenue ₹10, cost ₹12, gross profit −₹2, expiry alerts, restock suggestion of 3 units, and item price update to ₹20 yielding a 30% suggested discount (₹14; batch cost ₹12).
+- Local server actions and dashboard/inventory/sales routes returned HTTP 200. No independent full concurrent PostgreSQL stress test, comprehensive security audit, or Module 4 production smoke verification is claimed.
 
 ## 17. Known Limitations and Pending Work
 
-- An earlier database password exposure remains unresolved: password rotation
-  was explicitly deferred. Use synthetic test data only until the password is
-  rotated, local and hosted configuration is updated, and connectivity is retested.
-- The privileged backend PostgreSQL account can bypass RLS; every business
-  operation must scope authorization to the verified retailer and enforce ownership.
-- Public API roles have no direct SELECT/INSERT/UPDATE/DELETE privileges on the
-  retailers table; RLS is enabled. The same four privileges were verified as
-  denied for the alembic_version table for anon, authenticated and service_role;
-  migration metadata RLS is not enabled.
-- Local JWT validation cannot immediately detect revoked sessions before token
-  expiration. Do not describe the application as fully security-audited.
-- Production Module 2 authentication, email delivery, retailer access and logout
-  passed the developer-confirmed live checklist (9/9). This is functional evidence, not a security audit.
-
-- Basic sales, recommendations and dashboard KPIs remain for Module 4. Surplus marketplace and advanced analytics are removed.
-- Profile edit UI and dedicated email resend flow are not implemented.
-- Runtime API response schema validation and recovery UI remain pending.
-- Starlette TestClient deprecation warning; ESLint 9 retained for compatibility.
-- Sydney database latency and free-tier cold starts may affect reliability.
-- Database pool capacity and public health endpoint abuse protection need review.
-- The latest intermittent HTTP 503 is not root-caused.
-- Module 3 handoff follows the pending documentation commit, push and production smoke verification; then Module 4 in a new chat.
+The earlier database password exposure remains an unresolved security exception. Use synthetic data only until the password is rotated, hosted/local configuration is updated, and connectivity is retested. Do not commit actual .env files, credentials or tokens. The sales migration enables RLS and revokes direct table privileges from PUBLIC, anon, authenticated and service_role; a read-only live query confirmed RLS enabled and all four tested table privileges denied for anon, authenticated and service_role. The privileged backend must enforce retailer ownership regardless of RLS. No comprehensive security audit or immediate JWT-revocation guarantee is claimed.
+- Single-product sales only; no refunds/cart, idempotency key, separate per-batch cost snapshot or all-time dashboard totals.
+- Forecast is a naive recent-sales baseline; limited history and partial current day can affect estimates.
+- Profile edit UI, dedicated email resend, runtime API schema validation and comprehensive accessibility/recovery/security review remain pending.
+- Starlette TestClient deprecation, Next.js smooth-scroll warning in dev, free-tier cold starts, Sydney latency and database pool review remain known limitations.
+- Initial dashboard lint apostrophe corrected; npm run lint passed. Module 4 production verification and final submission pending.

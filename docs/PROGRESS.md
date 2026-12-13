@@ -4,31 +4,25 @@
 
 - StockRescue AI — Rescue stock. Grow smarter.
 - Rack It Up 2026 — Local Business & Commerce.
-- Development started December 11, 2026 after 6 PM IST.
-- Deadline: December 13, 2026, 6 PM IST.
-- Updated: December 12, 2026.
-- Current module: Module 3 — Inventory Management & Expiry Tracking.
+- Development started December 11, 2026 after 6 PM IST; deadline December 13, 2026, 6 PM IST.
+- Updated: December 13, 2026.
+- Current module: Module 4 — Basic Sales, Smart Recommendations & Dashboard.
 - Current step: final documentation, Git push, deployment verification.
-- Local backend and frontend build passed; production verification pending.
+- Local backend, frontend build, actual sale and recommendation flow verified.
 
 ## 2. Module Roadmap
 
 | Module | Description | Status / priority |
 |---|---|---|
 | 0 | Project Planning | Completed |
-| 1 | Project Foundation | Deployed and approved with documented security exception |
+| 1 | Project Foundation | Deployed; documented security exception open |
 | 2 | Authentication & Retailer Onboarding | Deployed; 9/9 live checks developer-confirmed |
-| 3 | Inventory Management & Expiry Tracking | Local implementation and focused tests verified; deployment verification pending |
-| 4 | Basic Sales, Smart Recommendations & Dashboard | Next; core MVP |
-| 5 | Final Testing, Deployment, PPT, Demo Video & Submission | Essential |
+| 3 | Inventory Management & Expiry Tracking | Deployed and production-verified by developer |
+| 4 | Basic Sales, Smart Recommendations & Dashboard | Implemented; local functional checks, lint and sales RLS/grants passed; deployment pending |
+| 5 | Final Testing, Deployment, PPT, Demo Video & Submission | Pending; essential |
 
-This approved six-module Lean MVP supersedes the former ten-module plan.
-Surplus marketplace and advanced analytics are removed. Advanced forecasting
-and restocking are optional only after core functionality and submission needs
-are secured. Use 3–5 major steps per development module, related files together,
-focused tests, and flexible priority-based work. Allow time for breaks, sleep,
-deployment, presentation and demo; deadline December 13, 2026, 6 PM IST.
-No dummy features or unrealistic completion guarantees.
+Approved six-module Lean MVP. Surplus marketplace, advanced analytics and trained ML are outside this MVP.
+Deadline: December 13, 2026, 6 PM IST. Prioritize working deployment and submission over feature count.
 
 ## 3. Modules 0 and 1 — Completed
 
@@ -77,7 +71,7 @@ Module 2, main and origin/main were synchronized at e37e8f0, working tree clean.
 | 2. Three models, migration and database security | Passed; e1be387f738d head |
 | 3. Inventory APIs, expiry/stock logic and tests | Passed; 4/4 focused tests |
 | 4. Responsive inventory page and dashboard navigation | Implemented; local evidence and code-quality/build verified |
-| 5. Documentation, commit/push and production checks | In progress; deployment pending |
+| 5. Documentation, commit/push and production checks | Done; developer confirmed production checks; 78ee573 synchronized |
 
 - Database: upgraded from c78f0ffcc79b to e1be387f738d (head); Alembic
   check reported no new upgrade operations. All three new tables verified with
@@ -90,10 +84,29 @@ Module 2, main and origin/main were synchronized at e37e8f0, working tree clean.
 - Local UI evidence: real product creation, batch receipt, 3-day expiry
   countdown, low-stock indicator, product price edit (₹35), batch cost edit
   (₹22), -4 stock adjustment with receipt/adjustment history, and disappearance
-  from the Active products filter after archival. Explicit archived-filter
-  readback and production smoke checks remain to be recorded.
+  from the Active products filter after archival. Archived-filter readback and production smoke checks subsequently confirmed by the developer.
 - No fresh full backend regression was run in Module 3; historical Module 2
   latest full suite remains 39/40 with its failed test passing on retry.
+
+### Module 4 — Basic Sales, Smart Recommendations & Dashboard
+
+| Major step | Status |
+|---|---|
+| 1. Existing project verification | Passed, commit 78ee573; clean synchronized main, e1be387f738d |
+| 2. Sales table, migration, backend | Passed; 8 sales tests; full regression 52 passed |
+| 3. Recommendations and dashboard | Passed; combined focused suite 14 passed; registered endpoints |
+| 4. Frontend and functional testing | TypeScript and build passed; actual local sale/stock and discount verified; final lint passed |
+| 5. Documentation, commit/push, production checks | In progress |
+
+- Module 3 closure: commit 78ee573 on main, synchronized with origin/main at Module 4 entry; developer confirmed deployed inventory endpoints, archived history, product and batch creation, persisted data, protected route and unauthenticated API rejection.
+- Module 4 sales migration: e1be387f738d → f4a8c2d19b70 (head); current and heads match, Alembic check reported no new upgrade operations. Sales table RLS enabled; SELECT, INSERT, UPDATE and DELETE all denied for anon, authenticated and service_role (read-only SQL verification).
+- Sales tests: 8 passed in 1.02 s. Full backend regression after sales: 52 passed, 1 existing Starlette TestClient deprecation warning, 135.66 s.
+- After adding dashboard: combined focused sales/dashboard tests 14 passed in 1.21 s (includes the same 8 sales tests and 6 new dashboard tests). No fresh full suite has been run after the dashboard additions.
+- OpenAPI registration verified locally: /api/v1/sales and /api/v1/dashboard/summary.
+- Frontend TypeScript and Next.js 16.5.1 production build passed (14/14 static-generation tasks; /dashboard/sales is dynamic). Initial ESLint failed on one unescaped apostrophe in the dashboard heading; text-only fix applied and npm run lint passed with no errors or warnings.
+- Developer screenshots and logs confirm local dashboard, actual sale recording, Test Curd available stock 4 → 3, revenue ₹10, cost ₹12, gross profit −₹2, expiry alerts, restock suggestion of 3 units, and item price update to ₹20 yielding a 30% suggested discount (₹14; batch cost ₹12).
+- Local server actions and dashboard/inventory/sales routes returned HTTP 200. No independent full concurrent PostgreSQL stress test, comprehensive security audit, or Module 4 production smoke verification is claimed.
+
 
 ## 6. Development Environment
 
@@ -106,16 +119,16 @@ in requirements.txt and package-lock.json.
 
 - Public routes: /, /about, /status.
 - Auth routes: /login, /signup, /auth/callback, /auth/verification-error.
-- Protected routes: /onboarding, /dashboard and /dashboard/inventory.
+- Protected routes: /onboarding, /dashboard, /dashboard/inventory and /dashboard/sales.
 - Reusable authentication layout, validated forms, password visibility,
   loading/errors, email callback, SSR/browser clients, session proxy and
   server guards, real profile dashboard, local logout, responsive public navbar.
 - Aurora glass theme, branding, subtle animation and existing public pages retained.
 - Dashboard contains real retailer profile data and inventory navigation. The inventory
   workspace uses server actions with authentication, real forms and stock indicators.
-  Sales KPIs and profile edit UI are not implemented.
+  Sales KPIs, actual sale recording/history and recommendations are implemented; dedicated profile edit UI remains pending.
 - Cache Components disabled and partialPrefetching removed to resolve prerendering.
-- Production build, TypeScript and lint passed.
+- Module 4 TypeScript and production build passed; initial lint apostrophe error corrected; final lint passed.
 
 ## 8. Backend Implementation
 
@@ -127,16 +140,17 @@ in requirements.txt and package-lock.json.
   owner-only queries and rollback handling.
 - Module 3: 10 authenticated inventory endpoints, atomic stock adjustments,
   stock movements, product-first row locks, SKU/batch uniqueness and safe archival.
-- Backend tests: health, JWT, retailer integration, connectivity and inventory.
+- Module 4: POST/GET /api/v1/sales and GET /api/v1/dashboard/summary, financial snapshots, atomic FEFO deduction and read-only recommendations.
+- Backend tests: health, JWT, retailer integration, connectivity, inventory, sales and dashboard.
 
 ## 9. Database Progress
 
 - Supabase PostgreSQL 17.12 (Sydney), session pooler port 5432, SSL required.
 - Baseline: 1ae221edc41c.
-- Current head: e1be387f738d (verified), following c78f0ffcc79b.
+- Current head: f4a8c2d19b70 (verified), following e1be387f738d and c78f0ffcc79b.
 - retailers: one profile per auth user, UUIDs, constrained phone/pincode, timestamp,
   RLS and revoked direct API roles. Products, inventory_batches and stock_movements
-  added by Module 3 with constraints, foreign keys and indexes.
+  added by Module 3 with constraints, foreign keys and indexes. Sales table added by Module 4 with numeric snapshots and indexes; RLS enabled; SELECT, INSERT, UPDATE and DELETE denied for anon, authenticated and service_role (verified by live query).
 - Read and write privileges verified as denied for anon, authenticated, service_role
   on retailers and alembic_version. Inventory tables also have RLS enabled and
   direct API-role privileges revoked. Migration metadata RLS is not enabled.
@@ -164,28 +178,18 @@ Never commit actual .env or .env.local, access tokens, or private keys.
 
 ## 11. Testing Progress
 
-- Earlier complete backend run: 40 passed, 0 failed, 1 warning in 62.76 seconds.
-- Latest complete backend run: 39 passed, 1 failed, 1 warning in 7752.16 seconds.
-- Failure: `test_null_update_rejected` received HTTP 503 during profile creation,
-  before the null-validation assertion; underlying database cause not confirmed.
-- Targeted retry of the failed test: 1 passed, 1 warning in 10.44 seconds.
-- Latest Module 3 frontend: TypeScript, ESLint and production build passed;
-  13/13 static pages generated. Inventory, dashboard, onboarding and callback are dynamic.
-- Manual retailer API checks: 10/10 passed, including real Supabase JWTs and two
-  separate synthetic retailer profiles.
-- Automated retailer test-record cleanup: zero leftover records, developer confirmed.
-
-Module 3 focused tests 4/4 passed in 73.52s with one warning.
-The successful retry and focused tests do not equal a fresh clean full-suite regression.
-See TEST_REPORT.md for details.
+- Module 3 closure: commit 78ee573 on main, synchronized with origin/main at Module 4 entry; developer confirmed deployed inventory endpoints, archived history, product and batch creation, persisted data, protected route and unauthenticated API rejection.
+- Module 4 sales migration: e1be387f738d → f4a8c2d19b70 (head); current and heads match, Alembic check reported no new upgrade operations. Sales table RLS enabled; SELECT, INSERT, UPDATE and DELETE all denied for anon, authenticated and service_role (read-only SQL verification).
+- Sales tests: 8 passed in 1.02 s. Full backend regression after sales: 52 passed, 1 existing Starlette TestClient deprecation warning, 135.66 s.
+- After adding dashboard: combined focused sales/dashboard tests 14 passed in 1.21 s (includes the same 8 sales tests and 6 new dashboard tests). No fresh full suite has been run after the dashboard additions.
+- OpenAPI registration verified locally: /api/v1/sales and /api/v1/dashboard/summary.
+- Frontend TypeScript and Next.js 16.5.1 production build passed (14/14 static-generation tasks; /dashboard/sales is dynamic). Initial ESLint failed on one unescaped apostrophe in the dashboard heading; text-only fix applied and npm run lint passed with no errors or warnings.
+- Developer screenshots and logs confirm local dashboard, actual sale recording, Test Curd available stock 4 → 3, revenue ₹10, cost ₹12, gross profit −₹2, expiry alerts, restock suggestion of 3 units, and item price update to ₹20 yielding a 30% suggested discount (₹14; batch cost ₹12).
+- Local server actions and dashboard/inventory/sales routes returned HTTP 200. No independent full concurrent PostgreSQL stress test, comprehensive security audit, or Module 4 production smoke verification is claimed.
 
 ## 12. Documentation Progress
 
-Complete replacement versions of README.md, PROJECT_CONTEXT.md,
-ARCHITECTURE.md, API_CONTRACTS.md, PROGRESS.md and TEST_REPORT.md prepared.
-Module 2 documentation closure pushed at e40e870. This revision records
-Module 3 local verification and the approved six-module plan. Apply and push
-with the Module 3 code; record production results afterward.
+README.md and all five docs updated for Module 4 implementation, actual local evidence and verified sales-table grants, reconciling Module 3 production closure. Review and stage with all Module 4 code. Final lint and sales-table access checks are recorded; record production checks when available; do not claim unverified results.
 
 ## 13. Resolved Issues
 
@@ -214,51 +218,46 @@ Module 2:
 - Database Sydney latency, free-tier cold starts, pool capacity and public health
   endpoint abuse protection need review.
 - System Status cannot independently identify database state if backend unavailable.
-- Basic sales, recommendations and dashboard enhancements remain planned for Module 4.
+- Module 4 recommendations are advisory rule-based estimates; no trained ML, cart/refunds, all-time KPI, per-batch cost snapshots or idempotency key. Final lint passed; production verification pending.
 
 ## 15. GitHub and Deployment
 
 | Item | Status |
 |---|---|
-| Public GitHub repo and main branch | Module 1 verified |
-| Vercel frontend | Module 2 deployed (developer confirmed) |
-| Render backend | Module 2 deployed (developer confirmed) |
+| Public GitHub repo and main branch | Verified at Module 4 entry |
+| Vercel / Render | Module 3 deployed and verified by developer |
 | Production CORS | Foundation configured |
-| Supabase database and Module 2 migration | Verified |
-| Module 2 Git commit and push | 3db2a3a feature; e40e870 final docs |
-| Module 3 migration | e1be387f738d verified |
-| Module 3 Git and deployment | Pending |
-| Module 2 frontend/backend production verification | Nine live checks confirmed by developer |
+| Module 2 commits | 3db2a3a, e40e870 |
+| Module 3 commit | 78ee573 |
+| Current DB migration | f4a8c2d19b70 verified |
+| Module 4 commit/push and deployment | Pending |
 
-Existing live URLs:
-- https://stockrescue-ai.vercel.app/
-- https://stockrescue-ai-backend.onrender.com/
-- https://stockrescue-ai.vercel.app/status
-- https://stockrescue-ai-backend.onrender.com/docs
+- Frontend: https://stockrescue-ai.vercel.app/
+- Backend: https://stockrescue-ai-backend.onrender.com/
+- Status: https://stockrescue-ai.vercel.app/status
+- Swagger: https://stockrescue-ai-backend.onrender.com/docs
 
 ## 16. Remaining Acceptance Criteria
 
 ### Module 3 closure
-- [x] Schema and security checks.
-- [x] Focused backend tests; frontend TypeScript, lint and production build.
-- [x] Local screenshot evidence of product, batch, expiry, adjustment and history.
-- [ ] Confirm archived-filter readback and final smoke checks.
-- [ ] Document, commit, push, verify Render/Vercel and record production results.
+- [x] Schema/security, focused tests, frontend checks and local UI evidence.
+- [x] Git push and developer-confirmed production inventory, archived history and protected-route checks.
 
-### Module 4 — Basic Sales, Smart Recommendations & Dashboard
-- [ ] Basic actual sales with atomic stock deductions and SALE movements.
-- [ ] Prevent negative quantities, expired-stock sales and cross-retailer access.
-- [ ] Explainable expiry-aware recommendations, no fabricated predictions.
-- [ ] Basic real-data dashboard.
-- [ ] Optional advanced forecasting/restocking only if time permits.
-- [ ] Focused tests, documentation, Git push and deployment verification.
+### Module 4 closure
+- [x] Sales, atomic FEFO stock deduction, actual gross profit and retailer isolation service tests.
+- [x] Dashboard and explainable expiry/discount/restock/demand recommendations.
+- [x] Focused tests (14) and prior full regression (52), TypeScript, production build.
+- [x] Local browser screenshots and sale workflow; actual cost-protected discount test.
+- [x] Post-fix ESLint and sales-table live RLS/grants passed.
+- [ ] Review staged Git changes, commit/push, verify live backend and frontend.
+- [ ] Explicit developer module acceptance and new-chat handoff.
 
 ### Module 5 — Final Testing, Deployment, PPT, Demo Video & Submission
-- [ ] Final targeted regression and security review; rotate exposed password before any real data.
-- [ ] Verify public repository/README and deployed MVP.
-- [ ] Maximum 10-slide official presentation; maximum 3-minute demo video.
-- [ ] Check official rules, submit by December 13, 2026 at 6 PM IST.
-- [ ] Keep live application available through December 20.
+- [ ] Final focused/full regression as time permits; review security, rotate exposed database password before any real data.
+- [ ] Verify public repo/README and working deployed MVP.
+- [ ] Maximum 10-slide official presentation and maximum 3-minute demo video.
+- [ ] Check official rules and submit by December 13, 2026 at 6 PM IST.
+- [ ] Keep deployed app available until December 20.
 
 ## 17. Module Handoff Rules
 
@@ -273,7 +272,4 @@ manageable steps and wait for developer verification before proceeding.
 
 ## 18. Current Next Action
 
-Complete Module 3 documentation, commit and push. Verify production inventory
-and authentication flows using synthetic data. Record actual production test
-results, then obtain explicit module acceptance and provide a self-contained
-Module 4 handoff in a new chat. Do not start sales or recommendations here.
+Final lint and sales-table grant checks passed. Review staged changes and commit/push Module 4, smoke-test public deployment using synthetic data. Explicitly obtain developer acceptance; provide complete Module 5 handoff for a separate conversation. Do not begin slides, demo or submission here.
